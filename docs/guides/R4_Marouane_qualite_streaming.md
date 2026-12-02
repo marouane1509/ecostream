@@ -31,6 +31,10 @@ Docker (Kafka d'Asmae) · le simulateur de Samir (pour avoir des messages sans m
 
 ## Semaine 1 — Le contrat JSON (à faire **avec toute l'équipe**, en premier)
 
+> ✅ **FAIT** : contrat v1.0 validé par l'équipe et fusionné dans `main` (pull request n°1) : `schemas/README.md`,
+> `schemas/measurement_v1.schema.json`, `schemas/example_measurement_v1.json`. Les codes de rejet à utiliser dans le consommateur
+> sont ceux de la **section 8** du `schemas/README.md` (ils remplacent les noms proposés plus bas).
+
 ### Étape 1 — Écrire `schemas/measurement_v1.json` + `schemas/README.md`
 Point de départ : le tableau de la **section 3 du sujet**. Pour chaque champ, décide en équipe :
 | Champ | À préciser |

@@ -8,6 +8,18 @@
 
 ---
 
+## ✅ Contrat de données v1.0 — ce que tu dois respecter
+Le contrat est validé : lis **`schemas/README.md`** (sections 2, 5 et 6) et regarde `schemas/example_measurement_v1.json`.
+Pour l'ESP32 **et** le simulateur :
+- les **10 champs toujours présents**, même si une mesure a échoué (elle vaut alors `null`) ; aucun champ en plus ;
+- `schema_version` = `"1.0"` ; `station_id` = `"station01"` (ESP32) / `"station02"` (simulateur), identique à celui du topic MQTT ;
+- `timestamp_utc` en UTC : `2026-12-02T14:03:05Z` (ESP32) ; côté Python, `datetime.now(timezone.utc).isoformat()` (qui finit par `+00:00`) est accepté ;
+- `pm25_ugm3` = `null` (pas de capteur de particules) ; `source` = `"sensor"` (ESP32) ou `"synthetic"` (simulateur) ; `quality_flag` = toujours `"ok"` ;
+- `event_id` créé **une seule fois par mesure** : si le message est renvoyé, il garde le même identifiant (sinon les doublons ne sont plus détectables) ;
+- les valeurs du simulateur restent dans les plages « impossibles » du contrat (section 3), sinon ses messages seront rejetés.
+
+---
+
 ## 0. Ta mission en une phrase
 Faire naître les données : une **vraie station** (ESP32 + capteur) et une **station simulée** (script Python),
 qui envoient toutes les deux le **même** message JSON au broker MQTT.
@@ -148,6 +160,7 @@ au lieu de les publier (mode « hors ligne »). Mettez-vous d'accord ensemble.
 - [ ] L'ESP32 publie un JSON valide toutes les 2-5 s, avec heure UTC correcte.
 - [ ] Il se reconnecte seul après une coupure Wi-Fi et après un redémarrage du broker.
 - [ ] Le simulateur publie le même format pour une 2ᵉ station.
+- [ ] Les messages de l'ESP32 et du simulateur respectent le contrat v1.0 (`schemas/`) : comparés à `example_measurement_v1.json`.
 - [ ] Aucun secret dans Git (`secrets.h` ignoré, `secrets.example.h` commité).
 - [ ] Un README dans `esp32/` : câblage, bibliothèques et versions, comment téléverser, comment lancer le simulateur.
 

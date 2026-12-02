@@ -172,14 +172,32 @@ Le fichier sera dans `infra/` (préparé par Asmae, R3). Les commandes de base :
 
 ---
 
-## 8. Les règles de l'équipe
+## 8. Le contrat de données (v1.0, validé par toute l'équipe)
+
+Le **contrat** fixe le format exact d'un message de mesure (les 10 champs, leurs unités, les valeurs acceptées).
+Tout le monde s'appuie dessus : stations, pont, consommateur, IA, base de données.
+
+| Fichier | Contenu |
+|---|---|
+| `schemas/README.md` | Le protocole complet, en français : **à lire par tous** |
+| `schemas/measurement_v1.schema.json` | Le même contrat au format JSON Schema (lisible par un programme) |
+| `schemas/example_measurement_v1.json` | Un exemple de message valide |
+
+Pour le récupérer (ou toute autre nouveauté de l'équipe) :
+```
+git switch main
+git pull
+```
+⚠️ Le contrat ne se modifie **jamais** sans une pull request validée par les 6 membres (et une nouvelle `schema_version`).
+
+## 9. Les règles de l'équipe
 
 Lis **`00_normes_equipe.md`** (même dossier). Les 3 plus importantes :
 1. Le **contrat JSON** ne change jamais sans l'accord de toute l'équipe.
 2. **Aucun secret** dans Git.
 3. Une tâche est « finie » quand elle tourne sur un PC Windows **et** sur le Mac de Mathilde.
 
-## 9. Quand tu bloques
+## 10. Quand tu bloques
 1. Lis le message d'erreur **en entier** (souvent la réponse est dedans).
 2. Note : ta commande exacte, le message exact, ton système (Windows/Mac).
 3. Demande à l'équipe ou à un assistant IA avec ces 3 infos.

@@ -9,6 +9,23 @@
 
 ---
 
+## ✅ Contrat de données v1.0 — ce qui te concerne
+Le contrat est validé : lis **`schemas/README.md`, sections 2 et 6**. Proposition de correspondance pour la table `measurements` :
+
+| Champ du contrat | Type PostgreSQL proposé |
+|---|---|
+| `event_id` | `UUID` **clé primaire** (empêche les doublons, même après un rejeu) |
+| `schema_version`, `station_id`, `source`, `quality_flag` | `TEXT` |
+| `timestamp_utc` | `TIMESTAMPTZ` |
+| `temperature_c`, `humidity_pct`, `pressure_hpa`, `pm25_ugm3` | `DOUBLE PRECISION` (vide autorisé, car `null` possible) |
+| + `ingestion_ts_utc` (en-tête Kafka) | `TIMESTAMPTZ` |
+| + heure d'insertion en base | `TIMESTAMPTZ` (sert à la latence de M9) |
+
+🔶 Les formats de sortie `environment.clean` et `environment.alerts` (statistiques, alertes) seront ajoutés au contrat par Marouane (R4) :
+attends-les avant de créer `window_stats` et `alerts`.
+
+---
+
 ## 0. Ta mission en une phrase
 Tu rends le projet **visible** et **durable** : les données propres sont rangées dans une base, affichées sur un tableau de bord,
 et chaque jour Airflow produit un bilan de qualité.

@@ -9,6 +9,18 @@
 
 ---
 
+## ✅ Contrat de données v1.0 — ce que tu dois respecter
+Le contrat est validé : lis **`schemas/README.md`, sections 2, 3 et 4**.
+- Ton jeu de données suit **exactement** ce format (mêmes 10 champs, mêmes noms, mêmes unités).
+- ⚠️ Important pour tes anomalies : une valeur hors des plages **« impossibles »** (ex. 90 °C) est **rejetée par la validation**
+  avant d'arriver à l'IA. Tes **pics** et **dérives** doivent donc rester dans des valeurs physiquement possibles
+  (ex. un pic à 38 °C dans une salle à 21 °C) : c'est justement le cas difficile que l'IA doit trouver.
+- Une **mesure manquante** peut prendre deux formes : un message avec la valeur `null` (→ `quality_flag = "missing"`),
+  ou **aucun message** pendant un moment (une absence). Choisis et étiquette clairement dans ta vérité terrain.
+- `quality_flag = "suspect"` (niveau 2 du contrat) est une règle simple de seuil, **pas** ton modèle : ça peut servir de point de comparaison.
+
+---
+
 ## 0. Ta mission en une phrase
 Créer des données avec des « pannes » volontaires dont on connaît la position exacte, puis comparer deux méthodes
 pour les retrouver, et dire **chiffres à l'appui** laquelle est la meilleure.

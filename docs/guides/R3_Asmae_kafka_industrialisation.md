@@ -9,6 +9,16 @@
 
 ---
 
+## ✅ Contrat de données v1.0 — ce qui te concerne
+Le contrat est validé (`schemas/README.md`, section 1) :
+- `environment.raw` reçoit des messages au format du contrat, **clé = `station_id`** → avec 2 stations, 2 partitions suffisent
+  (chaque station garde l'ordre de ses messages dans sa partition) ;
+- chaque message porte un en-tête Kafka `ingestion_ts_utc` (ajouté par le pont de Yahia) : utile pour mesurer la latence en M9 ;
+- pour le test d'intégration et les démos, tu peux produire `schemas/example_measurement_v1.json` dans `environment.raw`
+  (⚠️ en changeant `event_id` à chaque envoi, sinon les envois suivants sont comptés comme doublons).
+
+---
+
 ## 0. Ta mission en une phrase
 Faire en sorte que **n'importe quel membre** lance tout le projet sur son PC avec quelques commandes,
 et que Kafka (le « tuyau central ») fonctionne et sache **rejouer** les messages.
