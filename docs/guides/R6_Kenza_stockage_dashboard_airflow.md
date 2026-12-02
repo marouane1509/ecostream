@@ -21,8 +21,11 @@ Le contrat est validé : lis **`schemas/README.md`, sections 2 et 6**. Propositi
 | + `ingestion_ts_utc` (en-tête Kafka) | `TIMESTAMPTZ` |
 | + heure d'insertion en base | `TIMESTAMPTZ` (sert à la latence de M9) |
 
-🔶 Les formats de sortie `environment.clean` et `environment.alerts` (statistiques, alertes) seront ajoutés au contrat par Marouane (R4) :
-attends-les avant de créer `window_stats` et `alerts`.
+✅ Les formats de sortie sont fixés : **`schemas/README.md`, sections 10 (`environment.clean`) et 11 (`environment.alerts`)**,
+avec `schemas/example_clean_v1.json` et `schemas/example_alert_v1.json`. En résumé :
+- un message `environment.clean` = une mesure acceptée + `quality_flag` recalculé + ses statistiques 1 min et 5 min
+  (`window_1min`, `window_5min` : `n`, `mean`, `min`, `max`, `std` pour température, humidité, pression) ;
+- un message `environment.alerts` a une clé unique **`alert_id`** (= `event_id:detector`) → clé primaire de la table `alerts`.
 
 ---
 
@@ -56,8 +59,8 @@ Proposition (à adapter aux formats de sortie écrits par Marouane (R4) dans `sc
 | Table | Contenu | Clé / idempotence |
 |---|---|---|
 | `measurements` | une ligne par mesure validée | **clé primaire `event_id`** → une mesure rejouée n'est pas insérée deux fois |
-| `window_stats` | stats 1 min / 5 min par station | clé (station, fin de fenêtre, taille de fenêtre) |
-| `alerts` | anomalies détectées | clé = identifiant de l'alerte |
+| `window_stats` | stats 1 min / 5 min, une ligne par mesure, taille et grandeur (tirées de `window_1min` / `window_5min`) | clé (`event_id`, taille de fenêtre, grandeur) |
+| `alerts` | anomalies détectées | **clé primaire `alert_id`** → une alerte rejouée n'est pas insérée deux fois |
 | `daily_station_stats` | agrégats quotidiens (écrits par Airflow) | clé (station, jour) |
 | `daily_quality_report` | bilan qualité du jour | clé (jour) |
 - Colonnes de temps en **`TIMESTAMPTZ`** (avec fuseau), en UTC.
