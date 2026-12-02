@@ -1,0 +1,33 @@
+# ---------- Secrets (ne JAMAIS commiter) ----------
+.env
+*.env
+!.env.example
+# Identifiants Wi-Fi / MQTT du firmware ESP32 (on commitera un secrets.example.h à la place)
+esp32/**/secrets.h
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---------- ESP32 (PlatformIO / Arduino) ----------
+.pio/
+build/
+
+# ---------- Airflow (fichiers générés à l'exécution) ----------
+airflow/logs/
+
+# ---------- Logs et données d'exécution ----------
+*.log
+logs/
+
+# ---------- IDE / système ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
