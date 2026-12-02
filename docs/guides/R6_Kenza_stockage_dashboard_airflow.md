@@ -35,7 +35,7 @@ vérifie la RAM de ton PC et la mémoire minimale indiquée sur la page « Runni
   ✅ L'invite `<base>=#` apparaît. `\dt` liste les tables, `\q` pour quitter.
 
 ### Étape 2 — Créer les tables (`database/schema.sql`)
-Proposition (à adapter aux formats de sortie écrits par le porteur (R4) dans `schemas/`) :
+Proposition (à adapter aux formats de sortie écrits par Marouane (R4) dans `schemas/`) :
 | Table | Contenu | Clé / idempotence |
 |---|---|---|
 | `measurements` | une ligne par mesure validée | **clé primaire `event_id`** → une mesure rejouée n'est pas insérée deux fois |
@@ -123,7 +123,7 @@ permanent de R4. Question classique de soutenance.
 ## Tes interfaces avec les autres
 | Avec | Quoi |
 |---|---|
-| Le porteur (R4) | Formats de `environment.clean` et `environment.alerts`. |
+| Marouane (R4) | Formats de `environment.clean` et `environment.alerts`. |
 | Mathilde (R5) | Script d'évaluation lançable par Airflow et ce qu'il produit. |
 | Asmae (R3) | Services PostgreSQL / Grafana / Airflow dans le Compose, ports, profils. |
 

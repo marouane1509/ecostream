@@ -81,7 +81,7 @@ docker compose -f infra/docker-compose.yml exec kafka /opt/kafka/bin/kafka-topic
 3. **Remise à zéro d'un groupe existant** :
    `kafka-consumer-groups.sh --bootstrap-server localhost:9092 --group <groupe> --topic environment.raw --reset-offsets --to-earliest --execute`
    ⚠️ Le groupe doit être **arrêté** (aucun consommateur actif) pour que ça marche.
-✅ Démo : arrêter le consommateur du porteur (R4), réinitialiser, relancer → il retraite tout l'historique.
+✅ Démo : arrêter le consommateur de Marouane (R4), réinitialiser, relancer → il retraite tout l'historique.
 ⚠️ Rejouer = retraiter des messages déjà traités → l'aval doit être **idempotent** (doublons ignorés). Vois-le avec R4 et R6.
 
 ### Les fichiers de reproductibilité (M10)
@@ -99,8 +99,8 @@ docker compose -f infra/docker-compose.yml exec kafka /opt/kafka/bin/kafka-topic
 - Un test d'**intégration** simple : produire 1 message dans `environment.raw` → vérifier qu'il ressort dans `environment.clean`.
 
 ### Administration GitHub
-- Tu deviens administratrice du dépôt avec le porteur. Vérifie que personne ne pousse sur `main` directement.
-  🔶 La protection automatique de branche sur un dépôt **privé** dépend du type de compte GitHub (gratuit / Pro / Student) : vérifie dans *Settings → Branches*.
+- Marouane est propriétaire du dépôt (c'est lui qui gère les réglages GitHub). Toi, tu veilles à ce que personne ne pousse sur `main` directement.
+  🔶 La protection automatique de branche sur un dépôt **privé** dépend du type de compte GitHub (gratuit / Pro / Student) : à vérifier avec Marouane dans *Settings → Branches*.
 
 ---
 

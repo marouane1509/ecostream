@@ -19,7 +19,7 @@ les mesures voyagent de machine en machine, sont nettoyées, analysées par une 
           ▼
  [Kafka : topic environment.raw]                           ← R3 Asmae
           ▼
- [Consommateur Python : validation, doublons, fenêtres]    ← R4 (porteur)
+ [Consommateur Python : validation, doublons, fenêtres]    ← R4 Marouane
           │        └── appelle le détecteur d'anomalies    ← R5 Mathilde
           ▼
  [Kafka : environment.clean + environment.alerts]
@@ -58,7 +58,7 @@ git config --global user.email "ton.email@exemple.com"
 ```
 
 ### 2.2 Compte GitHub
-- https://github.com → *Sign up*. Envoie ton **nom d'utilisateur GitHub** au porteur du dépôt pour qu'il t'invite.
+- https://github.com → *Sign up*. Envoie ton **nom d'utilisateur GitHub** à Marouane (propriétaire du dépôt) pour qu'il t'invite.
 - Tu recevras un e-mail d'invitation → clique **Accept invitation**.
 
 ### 2.3 Visual Studio Code (l'éditeur)

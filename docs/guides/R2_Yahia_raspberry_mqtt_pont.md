@@ -176,7 +176,7 @@ pip install paho-mqtt confluent-kafka
 |---|---|
 | Samir (R1) | Adresse du Pi, port, identifiants des stations. |
 | Asmae (R3) | Adresse de Kafka accessible depuis le Pi ; nom exact du topic `environment.raw`. |
-| Le porteur (R4) | Il lit `environment.raw` : donne-lui la clé Kafka utilisée (`station_id`) et le nom exact de l'en-tête « heure d'ingestion ». |
+| Marouane (R4) | Il lit `environment.raw` : donne-lui la clé Kafka utilisée (`station_id`) et le nom exact de l'en-tête « heure d'ingestion ». |
 
 ## Checklist « fini »
 - [ ] Mosquitto démarre seul au boot, refuse les anonymes, logs consultables.

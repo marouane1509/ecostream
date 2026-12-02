@@ -1,4 +1,4 @@
-# Guide R4 — Qualité des données & streaming temps réel (porteur du dossier)
+# Guide R4 — Qualité des données & streaming temps réel (Marouane)
 
 > Prérequis : avoir fait le guide `00_demarrage_commun.md`.
 > Tâches du sujet : **M4** — versionner le contrat JSON ; contrôler schéma, unités, valeurs manquantes, valeurs incohérentes,

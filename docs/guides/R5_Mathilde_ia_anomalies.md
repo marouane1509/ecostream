@@ -91,7 +91,7 @@ Exemple : les **70 % premiers** (en temps) pour l'apprentissage, les **30 % dern
 - ⚠️ Tous les chiffres du rapport doivent venir de ces fichiers, générés par ton code.
 
 ### Étape 7 — Livrer le détecteur aux autres
-- **Au porteur (R4)** : une fonction simple à appeler dans le consommateur temps réel, ex. `detecter(mesure, historique_station) → alerte ou None`.
+- **À Marouane (R4)** : une fonction simple à appeler dans le consommateur temps réel, ex. `detecter(mesure, historique_station) → alerte ou None`.
   Mettez-vous d'accord sur les entrées/sorties **avant** de coder.
 - **À Kenza (R6)** : un script d'évaluation lançable par Airflow, ex. `python -m ml.evaluate` qui écrit un fichier de métriques.
 - Si tu sauvegardes un modèle entraîné (ex. avec `joblib`) : ⚠️ ne jamais charger un fichier modèle venu d'ailleurs (risque de sécurité) ;
