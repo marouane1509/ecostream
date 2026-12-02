@@ -9,6 +9,16 @@
 
 ---
 
+## ✅ Contrat de données v1.0 — ce que tu dois respecter
+Le contrat est validé : lis **`schemas/README.md`, section 1 (Transport)**. Pour le pont MQTT → Kafka :
+- abonnement MQTT : `env/stations/+/measurements`, QoS 1 ;
+- topic Kafka : `environment.raw` ;
+- **clé Kafka = `station_id`** (tirée du topic MQTT ; elle doit être égale au `station_id` du JSON, le consommateur le vérifie) ;
+- valeur Kafka = le JSON reçu **sans aucune modification** (le nettoyage est fait par Marouane, R4) ;
+- en-tête (header) Kafka **`ingestion_ts_utc`** = heure d'arrivée dans le pont, en UTC ISO 8601. Jamais ajoutée dans le JSON.
+
+---
+
 ## 0. Ta mission en une phrase
 Faire du Raspberry Pi le **point d'entrée** du système : il reçoit les messages MQTT des stations (Mosquitto),
 puis les transfère dans Kafka (le pont).
@@ -152,7 +162,7 @@ pip install paho-mqtt confluent-kafka
    - **ne pas modifier** le contenu (le nettoyage, c'est le travail de R4) ;
    - envoyer dans le topic `environment.raw` avec la **clé = `station_id`** (tirée du topic MQTT) →
      tous les messages d'une station vont dans la même partition, donc **restent dans l'ordre** ;
-   - ajouter l'**heure d'ingestion** (UTC) dans un en-tête (header) Kafka, sans toucher au JSON :
+   - ajouter l'**heure d'ingestion** (UTC) dans l'en-tête (header) Kafka nommé **`ingestion_ts_utc`** (nom fixé par le contrat), sans toucher au JSON :
      le sujet demande de garder séparés le temps de l'événement et le temps d'ingestion ;
    - appeler `producer.poll(0)` régulièrement pour recevoir les accusés de réception ; compter les erreurs.
 5. À l'arrêt (Ctrl + C) : `producer.flush()` pour ne perdre aucun message en attente.
@@ -176,7 +186,7 @@ pip install paho-mqtt confluent-kafka
 |---|---|
 | Samir (R1) | Adresse du Pi, port, identifiants des stations. |
 | Asmae (R3) | Adresse de Kafka accessible depuis le Pi ; nom exact du topic `environment.raw`. |
-| Marouane (R4) | Il lit `environment.raw` : donne-lui la clé Kafka utilisée (`station_id`) et le nom exact de l'en-tête « heure d'ingestion ». |
+| Marouane (R4) | Il lit `environment.raw` : clé `station_id` et en-tête `ingestion_ts_utc`, comme fixé par le contrat v1.0. Préviens-le si quelque chose change. |
 
 ## Checklist « fini »
 - [ ] Mosquitto démarre seul au boot, refuse les anonymes, logs consultables.
