@@ -18,8 +18,36 @@ Le contrat est validé : lis **`schemas/README.md`, sections 2, 3 et 4**.
 - Une **mesure manquante** peut prendre deux formes : un message avec la valeur `null` (→ `quality_flag = "missing"`),
   ou **aucun message** pendant un moment (une absence). Choisis et étiquette clairement dans ta vérité terrain.
 - `quality_flag = "suspect"` (niveau 2 du contrat) est une règle simple de seuil, **pas** ton modèle : ça peut servir de point de comparaison.
-- Si ton modèle est branché sur le flux, ses alertes suivent `schemas/README.md`, **section 11** : `detector = "isolation_forest"`,
-  `field = null` s'il regarde plusieurs grandeurs à la fois, plus `score` et `threshold`.
+
+---
+
+## 📦 Ce que Marouane (R4) a préparé pour toi : le format des alertes (pull request n°3, dans `main`)
+
+**En clair.** Quand une anomalie est trouvée **en temps réel**, le programme de Marouane envoie un message « alerte »
+dans le topic Kafka `environment.alerts`. Kenza (R6) les range dans la base et les affiche sur le tableau de bord.
+Le contrat fixe maintenant **ce que contient une alerte** : exemple dans `schemas/example_alert_v1.json`,
+détail dans `schemas/README.md`, **section 11**.
+
+| Champ | Ce que ça veut dire | Qui le remplit |
+|---|---|---|
+| `detector` | `"statistique"` (ta méthode A : z-score glissant **ou** IQR) ou `"isolation_forest"` (ta méthode B) | ta fonction |
+| `field` | la grandeur en cause (`temperature_c`, `humidity_pct`, `pressure_hpa`), ou `null` si ton modèle regarde plusieurs grandeurs à la fois (cas normal d'Isolation Forest) | ta fonction |
+| `value` | la valeur en cause (`null` si `field` est `null`) | ta fonction |
+| `score` | le score d'anomalie (ex. le z-score en valeur absolue, ou le score d'Isolation Forest) | ta fonction |
+| `threshold` | le seuil au-delà duquel tu lèves l'alerte | ta fonction |
+| `message` | une phrase courte en français (200 caractères max), affichée sur le tableau de bord | ta fonction (ou Marouane) |
+| `alert_id`, `event_id`, `station_id`, `timestamp_utc`, `detected_ts_utc` | l'identité de la mesure et l'heure de détection | Marouane |
+
+**À quoi ça te sert.**
+- Tu sais **exactement ce que ta fonction de détection doit rendre** à Marouane (étape 7) : pour chaque anomalie trouvée,
+  `detector`, `field`, `value`, `score`, `threshold` (et si tu veux `message`). Il s'occupe du reste.
+- Ça ne change **rien** à ton travail sur fichiers (semaines 1 à 3) : ton jeu de données suit toujours le format de mesure
+  des sections 2 à 4, et tes métriques se calculent dans ton notebook.
+- 💡 Chaque message `environment.clean` contient déjà les **moyennes et écarts-types sur 1 et 5 min** par station
+  (section 10). Pour la version temps réel de ta méthode A, ça peut servir. ⚠️ La fenêtre **inclut** la mesure courante :
+  à prendre en compte dans ton z-score (à discuter avec Marouane).
+- ⚠️ Une **absence de données** ne produit **pas** d'alerte en temps réel (v1) : c'est le panneau « fraîcheur » de Kenza qui la montre.
+  Dans ton évaluation sur fichiers, tu la traites à part (voir étape 2).
 
 ---
 
@@ -106,7 +134,8 @@ Exemple : les **70 % premiers** (en temps) pour l'apprentissage, les **30 % dern
 
 ### Étape 7 — Livrer le détecteur aux autres
 - **À Marouane (R4)** : une fonction simple à appeler dans le consommateur temps réel, ex. `detecter(mesure, historique_station) → alerte ou None`.
-  Mettez-vous d'accord sur les entrées/sorties **avant** de coder.
+  La sortie contient les champs que **toi** tu remplis dans le format d'alerte (voir « 📦 Ce que Marouane a préparé pour toi » en haut).
+  Mettez-vous d'accord sur les entrées **avant** de coder.
 - **À Kenza (R6)** : un script d'évaluation lançable par Airflow, ex. `python -m ml.evaluate` qui écrit un fichier de métriques.
 - Si tu sauvegardes un modèle entraîné (ex. avec `joblib`) : ⚠️ ne jamais charger un fichier modèle venu d'ailleurs (risque de sécurité) ;
   on ne charge que ceux que **ton** code a produits.

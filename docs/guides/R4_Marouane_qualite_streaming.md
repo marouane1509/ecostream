@@ -99,7 +99,8 @@ Lancement : `python -m streaming.consumer` (style du cours).
 - **`environment.clean`** : la mesure validée + ses statistiques 1 min et 5 min, clé = `station_id`.
 - **`environment.alerts`** : quand le détecteur de Mathilde (R5) signale une anomalie (elle te fournit une fonction à appeler).
   En attendant, tu peux brancher une règle simple (seuil) pour tester le circuit.
-- ⚠️ Écris **le format de sortie** (champs de `clean` et `alerts`) dans `schemas/` : Kenza (R6) en dépend pour la base et le dashboard.
+- ✅ **FAIT** (pull request n°3) : formats de sortie dans `schemas/README.md` sections 10 et 11, `schemas/clean_v1.schema.json`,
+  `schemas/alert_v1.schema.json` et leurs exemples. Ton programme doit produire **exactement** ces messages.
 
 ### Étape 6 — Valider l'offset au bon moment
 - Ordre : traiter → produire dans `clean`/`alerts` → `consumer.commit(message=msg)` (ou un commit groupé toutes les N secondes).
