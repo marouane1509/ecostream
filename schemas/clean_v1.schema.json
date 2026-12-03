@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EcoStream - mesure nettoyée (topic environment.clean)",
+  "description": "Message produit par le consommateur temps réel pour chaque mesure acceptée : la mesure validée, sa qualité et ses statistiques glissantes sur 1 et 5 minutes. Règles : voir schemas/README.md, section 10.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "station_id",
+    "timestamp_utc",
+    "ingestion_ts_utc",
+    "processed_ts_utc",
+    "temperature_c",
+    "humidity_pct",
+    "pressure_hpa",
+    "pm25_ugm3",
+    "source",
+    "quality_flag",
+    "suspect_fields",
+    "window_1min",
+    "window_5min"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "event_id": {
+      "description": "Identifiant de la mesure d'origine (repris tel quel).",
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "station_id": { "type": "string", "pattern": "^station[0-9]{2}$" },
+    "timestamp_utc": {
+      "description": "Temps de l'événement (repris du message d'origine).",
+      "$ref": "#/$defs/horodatage_utc"
+    },
+    "ingestion_ts_utc": {
+      "description": "Temps d'ingestion (en-tête Kafka ajouté par le pont). null si l'en-tête est absent.",
+      "anyOf": [{ "$ref": "#/$defs/horodatage_utc" }, { "type": "null" }]
+    },
+    "processed_ts_utc": {
+      "description": "Moment où le consommateur a traité la mesure.",
+      "$ref": "#/$defs/horodatage_utc"
+    },
+    "temperature_c": { "type": ["number", "null"], "minimum": -40, "maximum": 85 },
+    "humidity_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+    "pressure_hpa": { "type": ["number", "null"], "minimum": 300, "maximum": 1100 },
+    "pm25_ugm3": { "type": ["number", "null"], "minimum": 0 },
+    "source": { "enum": ["sensor", "synthetic"] },
+    "quality_flag": {
+      "description": "Qualité recalculée par le consommateur.",
+      "enum": ["ok", "missing", "suspect"]
+    },
+    "suspect_fields": {
+      "description": "Liste des mesures hors des plages de niveau 2 (vide si aucune).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["temperature_c", "humidity_pct", "pressure_hpa", "pm25_ugm3"] }
+    },
+    "window_1min": { "$ref": "#/$defs/fenetre", "description": "Statistiques des 60 dernières secondes (temps de l'événement)." },
+    "window_5min": { "$ref": "#/$defs/fenetre", "description": "Statistiques des 300 dernières secondes (temps de l'événement)." }
+  },
+  "$defs": {
+    "horodatage_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|\\+00:00)$"
+    },
+    "statistiques": {
+      "description": "Statistiques d'une grandeur sur la fenêtre. n = nombre de valeurs non nulles utilisées ; std = écart-type de population.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "mean", "min", "max", "std"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "mean": { "type": "number" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "std": { "type": "number", "minimum": 0 }
+      }
+    },
+    "fenetre": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["duration_s", "temperature_c", "humidity_pct", "pressure_hpa"],
+      "properties": {
+        "duration_s": { "enum": [60, 300] },
+        "temperature_c": { "anyOf": [{ "$ref": "#/$defs/statistiques" }, { "type": "null" }] },
+        "humidity_pct": { "anyOf": [{ "$ref": "#/$defs/statistiques" }, { "type": "null" }] },
+        "pressure_hpa": { "anyOf": [{ "$ref": "#/$defs/statistiques" }, { "type": "null" }] }
+      }
+    }
+  }
+}

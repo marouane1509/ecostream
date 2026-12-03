@@ -7,7 +7,9 @@ pull request relue par toute l'équipe et change `schema_version`.
 
 Fichiers associés :
 - `measurement_v1.schema.json` : le même contrat au format JSON Schema ;
-- `example_measurement_v1.json` : un exemple de message valide.
+- `example_measurement_v1.json` : un exemple de message valide ;
+- `clean_v1.schema.json` et `example_clean_v1.json` : message de sortie `environment.clean` (section 10) ;
+- `alert_v1.schema.json` et `example_alert_v1.json` : message de sortie `environment.alerts` (section 11).
 
 ## 1. Transport
 
@@ -93,3 +95,49 @@ Les messages acceptés portent `quality_flag` = `ok`, `missing` ou `suspect`.
 - Ajout d'un champ facultatif → version `1.1`.
 - Suppression ou changement de sens d'un champ → version `2.0`, avec un nouveau fichier de schéma.
 - Une version ne se modifie jamais après sa validation : on en crée une nouvelle.
+- Les messages de sortie (sections 10 et 11) suivent la même règle, avec leur propre `schema_version`.
+
+## 10. Message de sortie `environment.clean` (mesures nettoyées)
+
+Produit par le consommateur temps réel pour **chaque mesure acceptée** (un message rejeté ne produit rien ici).
+Topic Kafka `environment.clean`, clé = `station_id`. Schéma : `clean_v1.schema.json`.
+
+| Champ | Type | Règle |
+|---|---|---|
+| `schema_version` | texte | Toujours `"1.0"` |
+| `event_id`, `station_id`, `timestamp_utc`, `source` | — | Repris tels quels du message d'origine |
+| `temperature_c`, `humidity_pct`, `pressure_hpa`, `pm25_ugm3` | nombre ou `null` | Repris tels quels (déjà dans les plages de niveau 1) |
+| `ingestion_ts_utc` | texte ISO 8601 UTC ou `null` | Recopié depuis l'en-tête Kafka ; `null` si l'en-tête est absent |
+| `processed_ts_utc` | texte ISO 8601 UTC | Moment du traitement par le consommateur |
+| `quality_flag` | texte | Recalculé : `missing` si une des 3 mesures principales est `null`, sinon `suspect` si une valeur est hors niveau 2, sinon `ok` |
+| `suspect_fields` | liste de noms de champs | Les mesures hors niveau 2 (liste vide si aucune) |
+| `window_1min`, `window_5min` | objet | Statistiques glissantes, voir ci-dessous |
+
+Fenêtres glissantes :
+- calculées sur le **temps de l'événement** (`timestamp_utc`), pour la **même station** : la fenêtre 1 min contient
+  les mesures acceptées dont l'heure est dans les 60 s qui précèdent la mesure courante (elle comprise), la fenêtre 5 min les 300 s ;
+- grandeurs calculées : `temperature_c`, `humidity_pct`, `pressure_hpa` (pas `pm25_ugm3`, absent des deux stations) ;
+- pour chaque grandeur : `n` (nombre de valeurs utilisées), `mean`, `min`, `max`, `std` (écart-type de population) ;
+- les valeurs `null` sont exclues ; les valeurs `suspect` sont incluses (elles peuvent être un vrai changement) ;
+- si aucune valeur n'est disponible pour une grandeur, ses statistiques valent `null`.
+
+## 11. Message de sortie `environment.alerts` (anomalies)
+
+Produit quand un détecteur d'anomalies signale une mesure. Topic Kafka `environment.alerts`, clé = `station_id`.
+Schéma : `alert_v1.schema.json`. Une alerte est un **signal algorithmique**, pas un constat officiel.
+
+| Champ | Type | Règle |
+|---|---|---|
+| `schema_version` | texte | Toujours `"1.0"` |
+| `alert_id` | texte | `event_id` + `:` + `detector` (ex. `…8e14:statistique`) : même mesure et même détecteur = même identifiant, donc pas de doublon après un rejeu |
+| `event_id`, `station_id`, `timestamp_utc` | — | Ceux de la mesure qui a déclenché l'alerte |
+| `detected_ts_utc` | texte ISO 8601 UTC | Moment de la détection |
+| `detector` | texte | `statistique` (base robuste : z-score glissant ou IQR) ou `isolation_forest` (modèle d'IA) |
+| `field` | texte ou `null` | Grandeur en cause ; `null` si le détecteur regarde plusieurs grandeurs à la fois |
+| `value` | nombre ou `null` | Valeur de la grandeur en cause ; `null` si `field` est `null` |
+| `score` | nombre | Score d'anomalie du détecteur |
+| `threshold` | nombre | Seuil au-delà duquel l'alerte est levée |
+| `message` | texte (200 caractères max) | Phrase courte affichée sur le tableau de bord |
+
+- Une absence de données (station muette) n'est **pas** une alerte en v1 : elle est suivie par l'indicateur de
+  fraîcheur du tableau de bord.

@@ -18,6 +18,8 @@ Le contrat est validé : lis **`schemas/README.md`, sections 2, 3 et 4**.
 - Une **mesure manquante** peut prendre deux formes : un message avec la valeur `null` (→ `quality_flag = "missing"`),
   ou **aucun message** pendant un moment (une absence). Choisis et étiquette clairement dans ta vérité terrain.
 - `quality_flag = "suspect"` (niveau 2 du contrat) est une règle simple de seuil, **pas** ton modèle : ça peut servir de point de comparaison.
+- Si ton modèle est branché sur le flux, ses alertes suivent `schemas/README.md`, **section 11** : `detector = "isolation_forest"`,
+  `field = null` s'il regarde plusieurs grandeurs à la fois, plus `score` et `threshold`.
 
 ---
 

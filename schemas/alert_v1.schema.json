@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EcoStream - alerte d'anomalie (topic environment.alerts)",
+  "description": "Message produit par le consommateur temps réel quand un détecteur d'anomalies signale une mesure. Une alerte algorithmique n'est pas un constat officiel. Règles : voir schemas/README.md, section 11.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "alert_id",
+    "event_id",
+    "station_id",
+    "timestamp_utc",
+    "detected_ts_utc",
+    "detector",
+    "field",
+    "value",
+    "score",
+    "threshold",
+    "message"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "alert_id": {
+      "description": "Identifiant de l'alerte = event_id + ':' + detector. Il est toujours le même pour la même mesure et le même détecteur, ce qui évite les doublons lors d'un rejeu.",
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:(statistique|isolation_forest)$"
+    },
+    "event_id": {
+      "description": "Identifiant de la mesure qui a déclenché l'alerte.",
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "station_id": { "type": "string", "pattern": "^station[0-9]{2}$" },
+    "timestamp_utc": {
+      "description": "Temps de l'événement de la mesure concernée.",
+      "$ref": "#/$defs/horodatage_utc"
+    },
+    "detected_ts_utc": {
+      "description": "Moment où l'anomalie a été détectée.",
+      "$ref": "#/$defs/horodatage_utc"
+    },
+    "detector": {
+      "description": "statistique = base robuste (z-score glissant ou IQR) ; isolation_forest = modèle d'IA.",
+      "enum": ["statistique", "isolation_forest"]
+    },
+    "field": {
+      "description": "Grandeur en cause. null si le détecteur regarde plusieurs grandeurs à la fois (cas d'Isolation Forest).",
+      "enum": ["temperature_c", "humidity_pct", "pressure_hpa", "pm25_ugm3", null]
+    },
+    "value": {
+      "description": "Valeur de la grandeur en cause. null si field est null.",
+      "type": ["number", "null"]
+    },
+    "score": {
+      "description": "Score d'anomalie calculé par le détecteur (ex. valeur absolue du z-score).",
+      "type": "number"
+    },
+    "threshold": {
+      "description": "Seuil au-delà duquel le détecteur lève une alerte.",
+      "type": "number"
+    },
+    "message": {
+      "description": "Phrase courte lisible par un humain, affichée sur le tableau de bord.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "$defs": {
+    "horodatage_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|\\+00:00)$"
+    }
+  }
+}
