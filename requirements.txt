@@ -11,6 +11,6 @@ paho-mqtt==2.2.0
 pytest==9.2.0
 
 # --- A completer par chaque role (avec ==) ---
-# R4 (Marouane) : ...
+# R4 (Marouane) : rien de plus (confluent-kafka ci-dessus ; le reste = Python de base)
 # R5 (Mathilde) : scikit-learn, pandas, ...
 # R6 (Kenza)    : psycopg, dashboard, ... (Airflow : installation a part, voir son guide)
