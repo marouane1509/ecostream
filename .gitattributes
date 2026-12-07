@@ -1,0 +1,26 @@
+# Fins de ligne : Git normalise le texte, et force LF la ou Linux/Docker l'exige.
+# (Un script .sh enregistre en CRLF sous Windows plante dans Docker : "bad interpreter".)
+* text=auto
+
+*.sh    text eol=lf
+*.py    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.conf  text eol=lf
+*.sql   text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.ino   text eol=lf
+*.h     text eol=lf
+Dockerfile text eol=lf
+.env.example text eol=lf
+
+# Scripts Windows
+*.ps1   text eol=crlf
+*.bat   text eol=crlf
+
+# Binaires
+*.png   binary
+*.jpg   binary
+*.pdf   binary
+*.zip   binary

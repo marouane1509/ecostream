@@ -1,0 +1,116 @@
+# =====================================================================
+#  EcoStream - infrastructure de developpement (R3 - Asmae)
+#
+#  Lancer depuis la racine du depot (apres "cp .env.example .env") :
+#    docker compose --env-file .env -f infra/docker-compose.yml up -d                    # Kafka seul (profil "ia")
+#    docker compose --env-file .env -f infra/docker-compose.yml --profile db up -d       # Kafka + PostgreSQL
+#    docker compose --env-file .env -f infra/docker-compose.yml --profile mqtt up -d     # Kafka + Mosquitto de dev
+#    docker compose --env-file .env -f infra/docker-compose.yml --profile full up -d     # tout
+#
+#  Versions figees (jamais "latest") :
+#    apache/kafka        4.3.2          (Kafka 4.x, mode KRaft, sans ZooKeeper)
+#    eclipse-mosquitto   2.0.22
+#    postgres            17.11-alpine
+# =====================================================================
+name: ecostream
+
+services:
+
+  # -------------------------------------------------------------------
+  #  Kafka (KRaft : broker + controleur dans le meme conteneur)
+  #  Variables reprises des exemples officiels du projet Kafka :
+  #  apache/kafka : docker/examples/docker-compose-files/single-node/plaintext
+  # -------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:4.3.2
+    hostname: kafka
+    container_name: ecostream-kafka
+    # Pas de profil : Kafka demarre toujours (c'est le "profil ia" du guide = Kafka seul).
+    ports:
+      - "9092:9092"   # clients sur ce PC         -> localhost:9092
+      - "9094:9094"   # autres machines (Pi, ...) -> <IP de ce PC>:9094
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      # 4 ecouteurs :
+      #   PLAINTEXT      : entre conteneurs du compose   (kafka:19092)
+      #   PLAINTEXT_HOST : programmes lances sur ce PC   (localhost:9092)
+      #   EXTERNAL       : Raspberry Pi / autres PC      (KAFKA_EXTERNAL_HOST:9094)
+      #   CONTROLLER     : interne a KRaft
+      KAFKA_LISTENERS: "PLAINTEXT://:19092,PLAINTEXT_HOST://:9092,EXTERNAL://:9094,CONTROLLER://:29093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:19092,PLAINTEXT_HOST://localhost:9092,EXTERNAL://${KAFKA_EXTERNAL_HOST:-127.0.0.1}:9094"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
+      # Identifiant de cluster fixe (exemple officiel). Pour en generer un autre :
+      #   docker run --rm apache/kafka:4.3.2 /opt/kafka/bin/kafka-storage.sh random-uuid
+      CLUSTER_ID: "4L6g3nShT-eMCtK--X86sw"
+      # Un seul broker -> facteurs de replication a 1 (OK en labo, PAS en production)
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Les topics sont crees par infra/create_topics.* uniquement :
+      # une faute de frappe dans un nom de topic donne une erreur au lieu d'un topic fantome.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      # Donnees sur un volume nomme -> conservees entre deux redemarrages (necessaire au rejeu)
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      # Retention : 7 jours (valeur par defaut de Kafka, ecrite ici pour etre visible)
+      KAFKA_LOG_RETENTION_HOURS: 168
+      # Memoire de la JVM : limitee pour le Mac 8 Go et le Raspberry Pi
+      KAFKA_HEAP_OPTS: "${KAFKA_HEAP_OPTS:--Xms512m -Xmx512m}"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  Mosquitto de DEVELOPPEMENT (pour ceux qui n'ont pas le Pi sous la main).
+  #  Le vrai broker du rendu final reste celui du Raspberry Pi (Yahia, R2).
+  # -------------------------------------------------------------------
+  mosquitto:
+    image: eclipse-mosquitto:2.0.22
+    container_name: ecostream-mosquitto
+    profiles: ["mqtt", "full"]
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  PostgreSQL (Kenza, R6). Port hote 5433 car 5432 est souvent deja pris.
+  # -------------------------------------------------------------------
+  postgres:
+    image: postgres:17.11-alpine
+    container_name: ecostream-postgres
+    profiles: ["db", "full"]
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-ecostream}"
+      POSTGRES_DB: "${POSTGRES_DB:-ecostream}"
+      # Pas de valeur par defaut : sans .env, PostgreSQL refuse de demarrer (voulu).
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+volumes:
+  kafka-data:
+  mosquitto-data:
+  postgres-data:
