@@ -1,0 +1,16 @@
+# EcoStream - bibliotheques Python de l'equipe, versions figees (==).
+# Installer :  python -m pip install -r requirements.txt
+# Ajouter une bibliotheque : verifier la version avec "pip show <lib>", puis l'ecrire ici avec ==.
+
+# Kafka (R3 replay/produce_example, R2 pont MQTT -> Kafka, R4 consommateur)
+confluent-kafka==2.16.2
+# MQTT (R1 simulateur PC de l'ESP1, R2 pont)
+paho-mqtt==2.2.0
+# Tests (M10) : pytest plutot qu'unittest, pour la decouverte automatique des tests,
+# les assert simples et le "skip" propre quand Kafka n'est pas lance.
+pytest==9.2.0
+
+# --- A completer par chaque role (avec ==) ---
+# R4 (Marouane) : ...
+# R5 (Mathilde) : scikit-learn, pandas, ...
+# R6 (Kenza)    : psycopg, dashboard, ... (Airflow : installation a part, voir son guide)

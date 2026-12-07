@@ -31,3 +31,9 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---------- Kafka / Mosquitto (R3) ----------
+infra/mosquitto/passwd
+*.pem
+*.key
+rejeu_*.jsonl
