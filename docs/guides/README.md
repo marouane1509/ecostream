@@ -13,6 +13,18 @@ Commence **toujours** par les deux premiers fichiers, puis lis le guide de ton r
 | `R5_Mathilde_ia_anomalies.md` | Mathilde — jeu de données étiqueté, z-score/IQR vs Isolation Forest |
 | `R6_Kenza_stockage_dashboard_airflow.md` | Kenza — PostgreSQL, tableau de bord, DAG Airflow |
 
+## Phase 01 du professeur : les 3 ESP32 de `station01` (2026-12-07)
+
+Toute l'équipe travaille sur les ESP32, en 3 binômes. Chaque binôme suit **son** guide :
+
+| Fichier | Binôme | ESP32 |
+|---|---|---|
+| `P01_ESP1_temperature_Asmae_Kenza.md` | Asmae + Kenza | ESP1 — température (−1 à 15 °C) |
+| `P01_ESP2_pression_Samir_Marouane.md` | Samir + Marouane | ESP2 — pression (2 à 2,5 bar) |
+| `P01_ESP3_humidite_Mathilde_Yahia.md` | Mathilde + Yahia | ESP3 — humidité (10 à 15 %) |
+
+Programmes Arduino communs : `esp32/bonjour/` (test de la carte) et `esp32/emulateur/` (émulateur, une ligne à changer par ESP32).
+
 ## Ordre de démarrage conseillé (semaine 1)
 1. Chacun installe ses outils (guide 00).
 2. **Réunion de toute l'équipe** : on écrit ensemble le contrat JSON (`schemas/`, piloté par Marouane, R4).
