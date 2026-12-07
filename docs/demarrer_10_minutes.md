@@ -68,7 +68,7 @@ python -m pytest                              # tous les tests
 |---|---|---|
 | ESP1 (température) | Asmae, Kenza | voir `esp32/` (MicroPython) ou `python pc/pc_esp1.py` |
 | Pont MQTT → Kafka | Yahia | *à compléter* |
-| Consommateur qualité / streaming | Marouane | *à compléter* |
+| Consommateur qualité / streaming | Marouane | `python -m streaming.consumer` (Ctrl + C pour arrêter) |
 | Détection d'anomalies | Mathilde | *à compléter* |
 | Stockage, dashboard, Airflow | Kenza | *à compléter* |
 
