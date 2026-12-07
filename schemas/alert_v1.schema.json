@@ -19,7 +19,7 @@
     "message"
   ],
   "properties": {
-    "schema_version": { "const": "1.0" },
+    "schema_version": { "const": "1.1" },
     "alert_id": {
       "description": "Identifiant de l'alerte = event_id + ':' + detector. Il est toujours le même pour la même mesure et le même détecteur, ce qui évite les doublons lors d'un rejeu.",
       "type": "string",

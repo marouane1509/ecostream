@@ -1,6 +1,6 @@
 """Contrôles qualité d'un message de mesure (M4).
 
-Applique le contrat de données v1.0 (voir schemas/README.md, sections 2 à 5 et 8).
+Applique le contrat de données v1.1 (voir schemas/README.md, sections 2 à 5 et 8).
 Fonctions sans état : elles ne gardent rien en mémoire entre deux messages.
 Les doublons et les retards sont traités ailleurs (ils ont besoin de mémoire).
 """
@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 # 1. Les règles du contrat (tout est ici : si le contrat change, on change ici)
 # ---------------------------------------------------------------------------
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 
 CHAMPS = (
     "event_id", "schema_version", "station_id", "timestamp_utc",
@@ -24,7 +24,8 @@ CHAMPS = (
 
 MESURES = ("temperature_c", "humidity_pct", "pressure_hpa", "pm25_ugm3")
 
-# Une de ces trois mesures à null -> quality_flag = "missing" (pm25 null est normal)
+# Si aucune de ces trois mesures n'a de valeur -> quality_flag = "missing" (pm25 null est normal).
+# Une seule valeur suffit : chaque ESP32 de station01 n'envoie que sa grandeur (contrat, section 2).
 MESURES_PRINCIPALES = ("temperature_c", "humidity_pct", "pressure_hpa")
 
 # Niveau 1 : hors de ces plages, la valeur est impossible -> message rejeté.
@@ -32,15 +33,16 @@ MESURES_PRINCIPALES = ("temperature_c", "humidity_pct", "pressure_hpa")
 PLAGES_IMPOSSIBLES = {
     "temperature_c": (-40, 85),
     "humidity_pct": (0, 100),
-    "pressure_hpa": (300, 1100),
+    "pressure_hpa": (0, 5000),        # hPa ; 1 bar = 1000 hPa
     "pm25_ugm3": (0, None),
 }
 
-# Niveau 2 : hors de ces plages, la valeur est inhabituelle -> gardée, marquée "suspect".
+# Niveau 2 : plage normale de chaque émulateur (donnée par le professeur).
+# Hors de ces plages, la valeur est inhabituelle -> gardée, marquée "suspect".
 PLAGES_NORMALES = {
-    "temperature_c": (-20, 45),
-    "humidity_pct": (10, None),
-    "pressure_hpa": (950, 1060),
+    "temperature_c": (-1, 15),
+    "humidity_pct": (10, 15),
+    "pressure_hpa": (2000, 2500),     # 2 à 2,5 bar
     "pm25_ugm3": (None, 500),
 }
 
@@ -157,7 +159,7 @@ def calculer_qualite(mesure):
     """Recalcule la qualité d'une mesure acceptée.
 
     Renvoie (quality_flag, suspect_fields) :
-    - "missing" si température, humidité ou pression vaut null ;
+    - "missing" si température, humidité et pression valent toutes null (rien n'a été mesuré) ;
     - sinon "suspect" si une valeur sort des plages normales (niveau 2) ;
     - sinon "ok".
     suspect_fields = la liste des mesures hors des plages normales (vide si aucune).
@@ -166,7 +168,7 @@ def calculer_qualite(mesure):
         champ for champ in MESURES
         if mesure[champ] is not None and hors_plage(mesure[champ], *PLAGES_NORMALES[champ])
     ]
-    if any(mesure[champ] is None for champ in MESURES_PRINCIPALES):
+    if all(mesure[champ] is None for champ in MESURES_PRINCIPALES):
         return "missing", suspect_fields
     if suspect_fields:
         return "suspect", suspect_fields

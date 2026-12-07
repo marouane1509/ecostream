@@ -58,7 +58,7 @@ class Pipeline:
         if lire_horodatage(ingestion_ts_utc) is None:
             ingestion_ts_utc = None  # en-tête absent ou illisible
         clean = {
-            "schema_version": "1.0",
+            "schema_version": "1.1",
             "event_id": mesure["event_id"],
             "station_id": mesure["station_id"],
             "timestamp_utc": mesure["timestamp_utc"],

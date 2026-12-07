@@ -1,6 +1,6 @@
 """Fenêtres glissantes 1 min / 5 min par station (M5) et politique de retard (M4).
 
-Règles du contrat v1.0 (schemas/README.md, sections 7 et 10) :
+Règles du contrat v1.1 (schemas/README.md, sections 7 et 10) :
 - les fenêtres suivent le TEMPS DE L'ÉVÉNEMENT (timestamp_utc), pas l'heure d'arrivée ;
 - pour une mesure à l'heure t : fenêtre 1 min = mesures de la même station entre t - 60 s (exclu) et t (inclus),
   fenêtre 5 min = entre t - 300 s et t ;

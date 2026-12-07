@@ -172,7 +172,9 @@ Le fichier sera dans `infra/` (préparé par Asmae, R3). Les commandes de base :
 
 ---
 
-## 8. Le contrat de données (v1.0, validé par toute l'équipe)
+## 8. Le contrat de données (v1.1)
+
+> v1.0 validée par toute l'équipe le 2026-12-02 ; **v1.1** le 2026-12-07 (consigne « Phase 01 » du prof : 3 ESP32 = 1 station, une grandeur par ESP32, pression en bar). Le détail est en tête de `schemas/README.md`.
 
 Le **contrat** fixe le format exact d'un message de mesure (les 10 champs, leurs unités, les valeurs acceptées).
 Tout le monde s'appuie dessus : stations, pont, consommateur, IA, base de données.

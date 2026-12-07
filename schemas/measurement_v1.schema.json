@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EcoStream - mesure environnementale",
-  "description": "Contrat de données version 1.0. Règles complètes (niveau 2 'suspect', retards, doublons) : voir schemas/README.md. Ce schéma vérifie la structure, les types et les plages de niveau 1 (valeurs impossibles).",
+  "description": "Contrat de données version 1.1. Règles complètes (niveau 2 'suspect', retards, doublons) : voir schemas/README.md. Ce schéma vérifie la structure, les types et les plages de niveau 1 (valeurs impossibles).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -18,14 +18,14 @@
   ],
   "properties": {
     "event_id": {
-      "description": "Identifiant unique de la mesure (UUID), créé une seule fois par la station.",
+      "description": "Identifiant unique de la mesure (UUID), créé une seule fois par l'appareil qui l'envoie.",
       "type": "string",
       "format": "uuid",
       "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     },
     "schema_version": {
       "description": "Version du contrat de données.",
-      "const": "1.0"
+      "const": "1.1"
     },
     "station_id": {
       "description": "Identifiant de la station, format stationNN.",
@@ -39,22 +39,22 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|\\+00:00)$"
     },
     "temperature_c": {
-      "description": "Température en degrés Celsius. null si la mesure a échoué.",
+      "description": "Température en degrés Celsius. null si l'appareil ne la mesure pas ou si la mesure a échoué.",
       "type": ["number", "null"],
       "minimum": -40,
       "maximum": 85
     },
     "humidity_pct": {
-      "description": "Humidité relative en pourcentage. null si la mesure a échoué.",
+      "description": "Humidité relative en pourcentage. null si l'appareil ne la mesure pas ou si la mesure a échoué.",
       "type": ["number", "null"],
       "minimum": 0,
       "maximum": 100
     },
     "pressure_hpa": {
-      "description": "Pression atmosphérique en hectopascals. null si la mesure a échoué.",
+      "description": "Pression en hectopascals (1 bar = 1000 hPa). null si l'appareil ne la mesure pas ou si la mesure a échoué.",
       "type": ["number", "null"],
-      "minimum": 300,
-      "maximum": 1100
+      "minimum": 0,
+      "maximum": 5000
     },
     "pm25_ugm3": {
       "description": "Particules fines PM2.5 en microgrammes par mètre cube. null si la station n'a pas de capteur.",
@@ -66,7 +66,7 @@
       "enum": ["sensor", "synthetic"]
     },
     "quality_flag": {
-      "description": "Qualité de la mesure. Les stations envoient ok ; le consommateur le recalcule.",
+      "description": "Qualité de la mesure. Les appareils envoient ok ; le consommateur le recalcule.",
       "enum": ["ok", "missing", "suspect"]
     }
   }

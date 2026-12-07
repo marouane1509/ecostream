@@ -9,7 +9,8 @@
 
 ---
 
-## ✅ Contrat de données v1.0 — ce qui te concerne
+## ✅ Contrat de données v1.1 — ce qui te concerne
+> 🆕 **Version 1.1 (2026-12-07, consigne « Phase 01 » du prof)** : `schema_version` = `"1.1"` partout. Les messages de `station01` (3 ESP32) n'ont qu'**une** mesure renseignée, les autres à `null` : c'est normal (pas « manquant »). Pression en hPa, valeurs autour de 2 000 à 2 500. Les fenêtres (`window_stats`) regroupent bien les 3 ESP32. Aucun type de colonne ne change.
 Le contrat est validé : lis **`schemas/README.md`, sections 2 et 6**. Proposition de correspondance pour la table `measurements` :
 
 | Champ du contrat | Type PostgreSQL proposé |

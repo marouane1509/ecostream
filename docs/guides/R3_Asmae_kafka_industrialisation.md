@@ -9,7 +9,8 @@
 
 ---
 
-## ✅ Contrat de données v1.0 — ce qui te concerne
+## ✅ Contrat de données v1.1 — ce qui te concerne
+> 🆕 **Version 1.1 (2026-12-07, consigne « Phase 01 » du prof)** : rien ne change pour Kafka (mêmes topics, même clé). Pour les tests, `schemas/example_measurement_v1.json` est maintenant un message de l'ESP1 (température seule).
 Le contrat est validé (`schemas/README.md`, section 1) :
 - `environment.raw` reçoit des messages au format du contrat, **clé = `station_id`** → avec 2 stations, 2 partitions suffisent
   (chaque station garde l'ordre de ses messages dans sa partition) ;

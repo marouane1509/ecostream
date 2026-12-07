@@ -15,7 +15,7 @@ def mesure(secondes, temperature=20.0, station="station01", humidite=45.0, press
     heure = DEPART + timedelta(seconds=secondes)
     return {
         "event_id": f"00000000-0000-4000-8000-{secondes:012d}",
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "station_id": station,
         "timestamp_utc": heure.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "temperature_c": temperature,
