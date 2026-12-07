@@ -1,14 +1,14 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "alert_id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f:statistique",
   "event_id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
-  "station_id": "station02",
+  "station_id": "station01",
   "timestamp_utc": "2026-12-02T14:10:41Z",
   "detected_ts_utc": "2026-12-02T14:10:41.302Z",
   "detector": "statistique",
   "field": "temperature_c",
-  "value": 29.8,
+  "value": 13.9,
   "score": 4.6,
   "threshold": 3.0,
-  "message": "Température inhabituelle à station02 : 29.8 °C (z-score 4.6, seuil 3.0)"
+  "message": "Température inhabituelle à station01 : 13.9 °C (z-score 4.6, seuil 3.0)"
 }

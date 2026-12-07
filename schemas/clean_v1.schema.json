@@ -22,7 +22,7 @@
     "window_5min"
   ],
   "properties": {
-    "schema_version": { "const": "1.0" },
+    "schema_version": { "const": "1.1" },
     "event_id": {
       "description": "Identifiant de la mesure d'origine (repris tel quel).",
       "type": "string",
@@ -43,7 +43,7 @@
     },
     "temperature_c": { "type": ["number", "null"], "minimum": -40, "maximum": 85 },
     "humidity_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
-    "pressure_hpa": { "type": ["number", "null"], "minimum": 300, "maximum": 1100 },
+    "pressure_hpa": { "type": ["number", "null"], "minimum": 0, "maximum": 5000 },
     "pm25_ugm3": { "type": ["number", "null"], "minimum": 0 },
     "source": { "enum": ["sensor", "synthetic"] },
     "quality_flag": {

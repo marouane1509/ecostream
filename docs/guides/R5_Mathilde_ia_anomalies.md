@@ -9,7 +9,8 @@
 
 ---
 
-## ✅ Contrat de données v1.0 — ce que tu dois respecter
+## ✅ Contrat de données v1.1 — ce que tu dois respecter
+> 🆕 **Version 1.1 (2026-12-07, consigne « Phase 01 » du prof)** : tes données suivent les **plages des émulateurs du prof** : température −1 à 15 °C, pression 2 000 à 2 500 hPa (2 à 2,5 bar), humidité 10 à 15 % (section 3). Une valeur hors de ces plages est marquée `suspect` par la validation, mais reste acceptée tant qu'elle est physiquement possible. Pour `station01`, chaque message ne contient qu'**une** grandeur.
 Le contrat est validé : lis **`schemas/README.md`, sections 2, 3 et 4**.
 - Ton jeu de données suit **exactement** ce format (mêmes 10 champs, mêmes noms, mêmes unités).
 - ⚠️ Important pour tes anomalies : une valeur hors des plages **« impossibles »** (ex. 90 °C) est **rejetée par la validation**

@@ -1,7 +1,7 @@
-# Contrat de données — mesure environnementale (version 1.0)
+# Contrat de données — mesure environnementale (version 1.1)
 
 Ce document fixe le format **unique** d'un message de mesure EcoStream.
-L'ESP32 et le simulateur l'envoient, le consommateur temps réel le vérifie,
+Les ESP32 et le simulateur l'envoient, le consommateur temps réel le vérifie,
 l'IA et la base de données le réutilisent. Toute modification passe par une
 pull request relue par toute l'équipe et change `schema_version`.
 
@@ -10,6 +10,10 @@ Fichiers associés :
 - `example_measurement_v1.json` : un exemple de message valide ;
 - `clean_v1.schema.json` et `example_clean_v1.json` : message de sortie `environment.clean` (section 10) ;
 - `alert_v1.schema.json` et `example_alert_v1.json` : message de sortie `environment.alerts` (section 11).
+
+> **Nouveautés de la version 1.1** (consigne « Phase 01 » du professeur, 2026-12-07) : une station est formée de
+> **3 ESP32**, un par grandeur, qui émulent leurs valeurs ; la pression émulée est de **2 à 2,5 bar** ;
+> nouvelles plages (section 3) et nouvelle règle « missing » (section 4). Les noms et les types des champs ne changent pas.
 
 ## 1. Transport
 
@@ -26,48 +30,64 @@ Aucun autre champ n'est accepté.
 
 | Champ | Type | Unité | Règle |
 |---|---|---|---|
-| `event_id` | texte (UUID) | — | Identifiant unique de la mesure, créé **une seule fois** par la station |
-| `schema_version` | texte | — | Toujours `"1.0"` pour cette version |
+| `event_id` | texte (UUID) | — | Identifiant unique de la mesure, créé **une seule fois** par l'appareil qui l'envoie |
+| `schema_version` | texte | — | Toujours `"1.1"` pour cette version |
 | `station_id` | texte | — | Format `stationNN` (ex. `station01`) ; identique à celui du topic MQTT |
 | `timestamp_utc` | texte (ISO 8601) | — | Heure de la mesure (temps de l'événement), en UTC : `2026-12-02T14:03:05Z` ou `+00:00` |
 | `temperature_c` | nombre ou `null` | °C | Température |
 | `humidity_pct` | nombre ou `null` | % | Humidité relative |
-| `pressure_hpa` | nombre ou `null` | hPa | Pression atmosphérique |
+| `pressure_hpa` | nombre ou `null` | hPa | Pression ; **1 bar = 1 000 hPa** (2,5 bar s'envoie `2500`) |
 | `pm25_ugm3` | nombre ou `null` | µg/m³ | Particules fines PM2.5 ; `null` si la station n'a pas de capteur |
-| `source` | texte | — | `"sensor"` (ESP32 réel) ou `"synthetic"` (simulateur) |
-| `quality_flag` | texte | — | `"ok"`, `"missing"` ou `"suspect"` ; les stations envoient `"ok"`, le consommateur le recalcule |
+| `source` | texte | — | `"sensor"` (valeur lue sur un vrai capteur) ou `"synthetic"` (valeur émulée ou simulée) |
+| `quality_flag` | texte | — | `"ok"`, `"missing"` ou `"suspect"` ; les appareils envoient `"ok"`, le consommateur le recalcule |
+
+### Composition des stations
+
+| Station | Appareils | Ce que chaque message contient |
+|---|---|---|
+| `station01` | 3 ESP32 : ESP1 émule la **température**, ESP2 la **pression**, ESP3 l'**humidité** | **Une seule** mesure renseignée (celle de l'ESP), les trois autres à `null` ; `source = "synthetic"` (valeurs émulées) |
+| `station02` | Simulateur Python (2ᵉ station logique demandée par M1) | Les 3 mesures dans le même message ; `source = "synthetic"` |
+
+- Les 3 ESP32 de `station01` publient sur **le même topic** (`env/stations/station01/measurements`)
+  avec le **même** `station_id` ; chacun crée ses propres `event_id`.
+- Les fenêtres glissantes (section 10) regroupent les messages des 3 ESP32 : chaque grandeur est calculée
+  à partir des messages qui la contiennent.
 
 ## 3. Plages de valeurs (deux niveaux)
 
-| Grandeur | Niveau 1 : impossible → message **rejeté** | Niveau 2 : inhabituel → `quality_flag = "suspect"` |
+| Grandeur | Niveau 1 : impossible → message **rejeté** | Niveau 2 : hors de la plage normale → `quality_flag = "suspect"` |
 |---|---|---|
-| `temperature_c` | hors de [−40 ; 85] | hors de [−20 ; 45] |
-| `humidity_pct` | hors de [0 ; 100] | inférieure à 10 |
-| `pressure_hpa` | hors de [300 ; 1100] | hors de [950 ; 1060] |
+| `temperature_c` | hors de [−40 ; 85] | hors de [−1 ; 15] |
+| `humidity_pct` | hors de [0 ; 100] | hors de [10 ; 15] |
+| `pressure_hpa` | hors de [0 ; 5000] | hors de [2000 ; 2500] |
 | `pm25_ugm3` | négative | supérieure à 500 |
 
-- Niveau 1 : limites de fonctionnement du capteur BME280 (fiche technique Bosch). Une valeur hors de ces
-  limites ne peut pas venir d'une vraie mesure : c'est une **erreur de mesure**.
-- Niveau 2 : valeurs physiquement possibles mais rares pour une salle ou une rue à Paris. Le message est
-  **gardé** et marqué `suspect` : il peut s'agir d'un **vrai changement** de l'environnement.
+- Niveau 1 : valeurs qu'aucune mesure ne peut donner. Température et humidité : limites de fonctionnement du
+  capteur BME280 (fiche technique Bosch). Pression : une pression négative n'existe pas ; au-delà de 5 000 hPa
+  (5 bar, le double du maximum émulé) c'est forcément une erreur. C'est une **erreur de mesure**.
+- Niveau 2 : la **plage normale** de chaque émulateur, donnée par le professeur (température −1 à 15 °C,
+  pression 2 à 2,5 bar, humidité 10 à 15 %). Le message est **gardé** et marqué `suspect` :
+  il peut s'agir d'un **vrai changement** de l'environnement.
 
 ## 4. Valeurs manquantes
 
-- Si `temperature_c`, `humidity_pct` ou `pressure_hpa` vaut `null`, le message est accepté avec
-  `quality_flag = "missing"`. La valeur manquante n'entre pas dans les statistiques glissantes.
+- Une mesure à `null` veut dire « pas envoyée par cet appareil » : c'est normal pour un ESP32 qui n'émule qu'une grandeur.
+- Si **aucune** des trois mesures `temperature_c`, `humidity_pct`, `pressure_hpa` n'a de valeur, le message est accepté
+  avec `quality_flag = "missing"` (l'appareil n'a rien mesuré).
+- Une valeur `null` n'entre jamais dans les statistiques glissantes.
 - `pm25_ugm3 = null` est normal (capteur facultatif) et ne change pas `quality_flag`.
 
 ## 5. Horodatage
 
 - `timestamp_utc` = temps de l'événement (moment de la mesure). `ingestion_ts_utc` = temps d'ingestion
   (arrivée dans Kafka). Les deux restent séparés.
-- Les horloges des stations sont synchronisées par NTP. Un `timestamp_utc` sans fuseau horaire est refusé.
+- Les horloges des appareils sont synchronisées par NTP. Un `timestamp_utc` sans fuseau horaire est refusé.
 - Un `timestamp_utc` situé **plus de 30 secondes dans le futur** est rejeté (horloge déréglée).
 
 ## 6. Doublons (MQTT QoS 1)
 
 - En QoS 1, un message peut être livré plusieurs fois. Le rejeu Kafka peut aussi renvoyer des messages déjà traités.
-- Un renvoi garde **le même `event_id`** : la station crée l'identifiant une seule fois par mesure.
+- Un renvoi garde **le même `event_id`** : l'appareil crée l'identifiant une seule fois par mesure.
 - Le consommateur ignore tout message dont l'`event_id` a déjà été vu, et le compte comme doublon.
 
 ## 7. Politique de retard
@@ -92,10 +112,12 @@ Les messages acceptés portent `quality_flag` = `ok`, `missing` ou `suspect`.
 
 ## 9. Versionnement
 
-- Ajout d'un champ facultatif → version `1.1`.
+- Ajout d'un champ facultatif ou changement de règles sans changer les champs → version `1.x`
+  (ex. `1.1` : nouvelles plages et nouvelle règle « missing »).
 - Suppression ou changement de sens d'un champ → version `2.0`, avec un nouveau fichier de schéma.
 - Une version ne se modifie jamais après sa validation : on en crée une nouvelle.
-- Les messages de sortie (sections 10 et 11) suivent la même règle, avec leur propre `schema_version`.
+- Les messages de sortie (sections 10 et 11) portent la même `schema_version` que le contrat.
+- Historique : `1.0` (2026-12-02, première version) ; `1.1` (2026-12-07, consigne « Phase 01 » : 3 ESP32 par station, pression en bar).
 
 ## 10. Message de sortie `environment.clean` (mesures nettoyées)
 
@@ -104,12 +126,12 @@ Topic Kafka `environment.clean`, clé = `station_id`. Schéma : `clean_v1.schema
 
 | Champ | Type | Règle |
 |---|---|---|
-| `schema_version` | texte | Toujours `"1.0"` |
+| `schema_version` | texte | Toujours `"1.1"` |
 | `event_id`, `station_id`, `timestamp_utc`, `source` | — | Repris tels quels du message d'origine |
 | `temperature_c`, `humidity_pct`, `pressure_hpa`, `pm25_ugm3` | nombre ou `null` | Repris tels quels (déjà dans les plages de niveau 1) |
 | `ingestion_ts_utc` | texte ISO 8601 UTC ou `null` | Recopié depuis l'en-tête Kafka ; `null` si l'en-tête est absent |
 | `processed_ts_utc` | texte ISO 8601 UTC | Moment du traitement par le consommateur |
-| `quality_flag` | texte | Recalculé : `missing` si une des 3 mesures principales est `null`, sinon `suspect` si une valeur est hors niveau 2, sinon `ok` |
+| `quality_flag` | texte | Recalculé : `missing` si aucune des 3 mesures principales n'a de valeur, sinon `suspect` si une valeur est hors niveau 2, sinon `ok` |
 | `suspect_fields` | liste de noms de champs | Les mesures hors niveau 2 (liste vide si aucune) |
 | `window_1min`, `window_5min` | objet | Statistiques glissantes, voir ci-dessous |
 
@@ -128,7 +150,7 @@ Schéma : `alert_v1.schema.json`. Une alerte est un **signal algorithmique**, pa
 
 | Champ | Type | Règle |
 |---|---|---|
-| `schema_version` | texte | Toujours `"1.0"` |
+| `schema_version` | texte | Toujours `"1.1"` |
 | `alert_id` | texte | `event_id` + `:` + `detector` (ex. `…8e14:statistique`) : même mesure et même détecteur = même identifiant, donc pas de doublon après un rejeu |
 | `event_id`, `station_id`, `timestamp_utc` | — | Ceux de la mesure qui a déclenché l'alerte |
 | `detected_ts_utc` | texte ISO 8601 UTC | Moment de la détection |

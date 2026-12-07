@@ -9,7 +9,8 @@
 
 ---
 
-## ✅ Contrat de données v1.0 — ce que tu dois respecter
+## ✅ Contrat de données v1.1 — ce que tu dois respecter
+> 🆕 **Version 1.1 (2026-12-07, consigne « Phase 01 » du prof)** : rien ne change pour le pont. Les 3 ESP32 de `station01` publient sur le même topic `env/stations/station01/measurements`.
 Le contrat est validé : lis **`schemas/README.md`, section 1 (Transport)**. Pour le pont MQTT → Kafka :
 - abonnement MQTT : `env/stations/+/measurements`, QoS 1 ;
 - topic Kafka : `environment.raw` ;

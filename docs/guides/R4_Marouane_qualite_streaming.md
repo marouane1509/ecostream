@@ -40,7 +40,7 @@ Point de départ : le tableau de la **section 3 du sujet**. Pour chaque champ, d
 | Champ | À préciser |
 |---|---|
 | `event_id` | UUID v4, obligatoire, unique. |
-| `schema_version` | Valeur exacte (ex. `"1.0"`), et la règle : on la change à chaque modification du contrat. |
+| `schema_version` | Valeur exacte (`"1.1"` depuis le 2026-12-07), et la règle : on la change à chaque modification du contrat. |
 | `station_id` | Format (ex. `station01`). |
 | `timestamp_utc` | ISO 8601 en UTC avec `Z`. |
 | `temperature_c`, `humidity_pct`, `pressure_hpa` | **Plage plausible** de chaque mesure (🔶 partir des limites de la fiche technique du BME280, puis resserrer à des valeurs réalistes pour une salle ou une rue). |

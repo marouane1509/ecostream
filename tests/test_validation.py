@@ -59,7 +59,7 @@ class TestValider(unittest.TestCase):
         self.verifier_rejet('{"temperature_c": NaN}', "schema_invalide")
 
     def test_nan_dans_un_message_complet(self):
-        brut = message().replace('"temperature_c": 21.4', '"temperature_c": NaN')
+        brut = message().replace('"temperature_c": 7.4', '"temperature_c": NaN')
         self.verifier_rejet(brut, "schema_invalide")
 
     def test_station_incoherente(self):
@@ -68,7 +68,8 @@ class TestValider(unittest.TestCase):
     def test_valeur_impossible(self):
         self.verifier_rejet(message(temperature_c=90), "valeur_impossible")
         self.verifier_rejet(message(humidity_pct=-1), "valeur_impossible")
-        self.verifier_rejet(message(pressure_hpa=1200), "valeur_impossible")
+        self.verifier_rejet(message(pressure_hpa=5200), "valeur_impossible")
+        self.verifier_rejet(message(pressure_hpa=-1), "valeur_impossible")
         self.verifier_rejet(message(pm25_ugm3=-0.5), "valeur_impossible")
 
     def test_limites_incluses(self):
@@ -88,21 +89,35 @@ class TestCalculerQualite(unittest.TestCase):
         return calculer_qualite(mesure)
 
     def test_ok(self):
-        self.assertEqual(self.qualite(), ("ok", []))
+        self.assertEqual(self.qualite(), ("ok", []))  # l'exemple : température seule (ESP1)
 
     def test_pm25_null_reste_ok(self):
         self.assertEqual(self.qualite(pm25_ugm3=None), ("ok", []))
 
+    def test_une_seule_mesure_suffit(self):
+        self.assertEqual(self.qualite(temperature_c=None, humidity_pct=12.0), ("ok", []))
+        self.assertEqual(self.qualite(temperature_c=None, pressure_hpa=2250.0), ("ok", []))
+
+    def test_trois_mesures_ensemble(self):
+        self.assertEqual(self.qualite(humidity_pct=12.0, pressure_hpa=2250.0), ("ok", []))
+
     def test_missing(self):
-        self.assertEqual(self.qualite(humidity_pct=None), ("missing", []))
+        self.assertEqual(self.qualite(temperature_c=None), ("missing", []))
+
+    def test_limites_normales_incluses(self):
+        self.assertEqual(self.qualite(temperature_c=-1, humidity_pct=15, pressure_hpa=2000), ("ok", []))
 
     def test_suspect(self):
         self.assertEqual(self.qualite(temperature_c=50, pm25_ugm3=600),
                          ("suspect", ["temperature_c", "pm25_ugm3"]))
 
+    def test_pression_atmospherique_suspecte(self):
+        self.assertEqual(self.qualite(temperature_c=None, pressure_hpa=1013.0),
+                         ("suspect", ["pressure_hpa"]))
+
     def test_missing_passe_avant_suspect(self):
-        self.assertEqual(self.qualite(temperature_c=None, pressure_hpa=900),
-                         ("missing", ["pressure_hpa"]))
+        self.assertEqual(self.qualite(temperature_c=None, pm25_ugm3=600),
+                         ("missing", ["pm25_ugm3"]))
 
 
 if __name__ == "__main__":

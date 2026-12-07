@@ -1,7 +1,7 @@
 """Détection des doublons (M4).
 
 En MQTT QoS 1, un même message peut arriver plusieurs fois. Un renvoi garde
-le même event_id (contrat v1.0, section 6) : on retient donc les event_id
+le même event_id (contrat v1.1, section 6) : on retient donc les event_id
 déjà vus pour ignorer les messages répétés.
 
 La mémoire est limitée aux TAILLE_PAR_DEFAUT derniers event_id, sinon elle
