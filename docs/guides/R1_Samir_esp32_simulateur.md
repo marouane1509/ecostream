@@ -63,7 +63,7 @@ qui envoient toutes les deux le **même** message JSON au broker MQTT.
    ✅ Une ligne du type « Silicon Labs CP210x … (COM3) » ou « USB-SERIAL CH340 (COM4) » apparaît.
    ⚠️ Rien n'apparaît ? Regarde la puce écrite près du port USB de la carte (CP2102 ou CH340) et installe
    le pilote correspondant depuis le site du fabricant (Silicon Labs ou WCH). Ou change de câble.
-3. Dans Arduino IDE : **Outils → Carte → esp32 → ESP32 Dev Module** (🔶 selon ta carte), puis **Outils → Port → COMx**.
+3. Dans Arduino IDE : **Outils → Carte → esp32 → ESP32S3 Dev Module** (les cartes du kit sont des ESP32-S3), **Outils → Port → COMx**, puis **Outils → USB CDC On Boot → Enabled** (sinon le moniteur série reste vide).
 
 ### Étape 3 — Premier programme : « Bonjour »
 1. Écris un programme qui, dans `setup()`, démarre la liaison série à **115200** bauds et affiche un texte toutes les secondes dans `loop()`.

@@ -60,22 +60,29 @@ git pull
    `/dev/cu.SLAB_USBtoUART` ou `/dev/cu.wchusbserial…` 🔶.
    ⚠️ Rien n'apparaît : changez de câble (certains ne font que charger). Sinon, regardez la petite puce près du port USB
    de la carte (**CP2102** ou **CH340**) et installez le pilote du fabricant (Silicon Labs ou WCH).
-3. Dans Arduino : **Tools → Board → esp32 → ESP32 Dev Module** (🔶 si le nom de votre carte est différent, envoyez une photo de la carte).
+3. Dans Arduino : **Tools → Board → esp32 → ESP32S3 Dev Module**.
+   ⚠️ Les cartes du kit sont des **ESP32-S3**, pas des ESP32 classiques (vérifié sur l'ESP2 le 2026-12-07).
+   Avec « ESP32 Dev Module », le téléversement échoue avec `This chip is ESP32-S3, not ESP32`.
 4. **Tools → Port** → choisissez le port vu au point 2.
-✅ En bas à droite d'Arduino : « ESP32 Dev Module on COMx » (ou le nom du port sur Mac).
+5. **Tools → USB CDC On Boot → Enabled**.
+   Pourquoi : sur la prise USB « native » de la S3, sans cette option, les messages de la carte n'arrivent pas au PC
+   et le moniteur série reste vide. À vérifier dans **chaque** fenêtre d'Arduino (chaque programme ouvert).
+✅ En bas à droite d'Arduino : « ESP32S3 Dev Module on COMx » (ou le nom du port sur Mac).
 
 ## Étape 4 — Premier programme : « Bonjour »
 1. **File → Open** → ouvrez `ecostream/esp32/bonjour/bonjour.ino`.
 2. Cliquez sur la **flèche →** (Upload / Téléverser) en haut à gauche.
    ⚠️ Si ça reste bloqué sur `Connecting....` : **maintenez le bouton BOOT** de la carte jusqu'à ce que le pourcentage avance.
    ✅ En bas : `Hard resetting via RTS pin...` (le téléversement est fini).
-3. **Tools → Serial Monitor**, réglez la vitesse en bas à droite sur **115200 baud**.
+3. **Tools → Serial Monitor**, réglez la vitesse sur **115200 baud** (à droite de l'onglet).
+   ⚠️ Pas le **Serial Plotter** (icône en forme de courbe juste à côté) : il dessine des courbes et n'affiche pas le texte.
 ✅ `Bonjour EcoStream` s'affiche chaque seconde. La carte, le câble et le port fonctionnent.
 
 ## Étape 5 — L'émulateur de humidité
 1. **File → Open** → ouvrez `ecostream/esp32/emulateur/emulateur.ino`.
-2. Ligne `#define GRANDEUR 1` : mettez **`3`** pour l'ESP3 (humidité). Enregistrez (**Ctrl + S**, ou **Cmd + S** sur Mac).
-3. Téléversez (flèche →), puis ouvrez le **Serial Monitor** à **115200 baud**.
+2. Arduino ouvre une nouvelle fenêtre : revérifiez **ESP32S3 Dev Module**, le port et **USB CDC On Boot → Enabled** (étape 3).
+3. Ligne `#define GRANDEUR 1` : mettez **`3`** pour l'ESP3 (humidité). Enregistrez (**Ctrl + S**, ou **Cmd + S** sur Mac).
+4. Téléversez (flèche →), puis ouvrez le **Serial Monitor** à **115200 baud**.
 ✅ Toutes les 3 secondes, une ligne du type :
 ```
 humidity_pct = 12.64
@@ -83,7 +90,7 @@ humidity_pct = 12.64
 ✅ Vérifiez sur une dizaine de lignes que chaque valeur est **entre 10.00 et 15.00**.
 ⚠️ **Ne commitez pas** le changement de `GRANDEUR` : chaque binôme a sa valeur, Git n'en garde qu'une.
 Si `git status` montre `esp32/emulateur/emulateur.ino` modifié, laissez-le hors de vos `git add`.
-🔶 Ce programme n'a pas encore été testé sur une vraie carte : si une erreur s'affiche en bas d'Arduino, envoyez une capture.
+💡 Testé le 2026-12-07 sur l'ESP2 (ESP32-S3) avec `GRANDEUR 2` : valeurs entre 2000 et 2500 hPa. Si une erreur s'affiche, envoyez une capture.
 
 ## Étape 6 — Montrer que ça marche
 Envoyez sur le groupe une **capture du Serial Monitor** de l'étape 5. Quand les 3 binômes ont la leur,
@@ -99,6 +106,8 @@ Pour que l'ESP32 envoie ses mesures au lieu de les afficher, viendront dans l'or
 | Symptôme | Que faire |
 |---|---|
 | Aucun port dans **Tools → Port** | Autre câble USB ; pilote CP210x ou CH340 (étape 3) |
+| `This chip is ESP32-S3, not ESP32` | Carte **ESP32S3 Dev Module** (étape 3.3) |
+| Téléversement OK mais moniteur vide | **USB CDC On Boot → Enabled**, re-téléverser ; vérifier que c'est le Serial Monitor et pas le Plotter |
 | `Connecting....` puis échec | Maintenir **BOOT** pendant le téléversement |
 | Caractères bizarres dans le Serial Monitor | Vitesse du moniteur ≠ **115200 baud** |
 | « esp32 » introuvable dans Boards Manager | Vérifier l'adresse de l'étape 2, puis relancer Arduino IDE |
