@@ -23,7 +23,8 @@ Toute l'équipe travaille sur les ESP32, en 3 binômes. Chaque binôme suit **so
 | `P01_ESP2_pression_Samir_Marouane.md` | Samir + Marouane | ESP2 — pression (2 à 2,5 bar) |
 | `P01_ESP3_humidite_Mathilde_Yahia.md` | Mathilde + Yahia | ESP3 — humidité (10 à 15 %) |
 
-Programmes Arduino communs : `esp32/bonjour/` (test de la carte) et `esp32/emulateur/` (émulateur, une ligne à changer par ESP32).
+Programmes Arduino communs : `esp32/bonjour/` (test de la carte), `esp32/emulateur/` (émulateur affiché à l'écran, une ligne à changer par ESP32)
+et `esp32/emulateur_mqtt/` (émulateur qui envoie en MQTT, étape 7 ; réglages de chaque carte dans `secrets.h`, jamais commité).
 
 ## Ordre de démarrage conseillé (semaine 1)
 1. Chacun installe ses outils (guide 00).
