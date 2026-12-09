@@ -96,11 +96,67 @@ Si `git status` montre `esp32/emulateur/emulateur.ino` modifié, laissez-le hors
 Envoyez sur le groupe une **capture du Serial Monitor** de l'étape 5. Quand les 3 binômes ont la leur,
 les 3 émulateurs de `station01` fonctionnent.
 
-## La suite (pas encore à faire)
-Pour que l'ESP32 envoie ses mesures au lieu de les afficher, viendront dans l'ordre :
-**Wi-Fi** (⚠️ 2,4 GHz uniquement) → **heure par NTP** (pour `timestamp_utc`) → **message JSON du contrat v1.1**
-(une seule mesure renseignée, les autres à `null`) → **publication MQTT** vers le broker de la phase 1
-(« PC : lecture des données reçues » sur le tableau du prof). Le broker n'est pas encore choisi : ce guide sera complété.
+## Étape 7 — Envoyer les mesures en MQTT
+Programme : `esp32/emulateur_mqtt/`. Testé le 2026-12-09 sur l'ESP2 : un message toutes les 3 s, reçu par le broker
+et conforme au contrat v1.1.
+L'ESP32 se connecte au Wi-Fi, prend l'heure exacte par NTP, fabrique le message JSON v1.1 (seul `humidity_pct` est rempli,
+les autres mesures à `null`) et le publie en **QoS 1** sur `env/stations/station01/measurements`.
+
+⚠️ **Un seul broker pour les 3 ESP32.** Les 3 binômes envoient vers **le même PC**, celui qui fait tourner Mosquitto.
+Mettez-vous d'accord avant de commencer : quel PC héberge le broker, et quel Wi-Fi.
+
+### 7.1 Le Wi-Fi
+- Le Wi-Fi de l'école demande le compte personnel de l'élève : **ne mettez pas votre compte d'école dans l'ESP32**
+  (le mot de passe serait écrit en clair sur une carte qui passe de main en main).
+- Utilisez un **partage de connexion** de téléphone en **2,4 GHz** : iPhone → « Maximiser la compatibilité » ;
+  Android → bande 2,4 GHz. 🔶 Vérifiez combien d'appareils il accepte (PC du broker + 3 ESP32 = 4).
+- **Le PC du broker et les ESP32 doivent être connectés à ce même partage.**
+- ⚠️ Le nom du Wi-Fi respecte les majuscules (`Marouane` ≠ `MAROUANE`). Nom exact : sur le PC connecté,
+  `netsh wlan show interfaces` → ligne `SSID`.
+
+### 7.2 La bibliothèque MQTT (une fois par PC qui programme)
+Arduino → icône des livres (**Library Manager**) → cherchez `MQTT Gaehwiler` → installez **« MQTT » by Joel Gaehwiler**,
+version **2.6.0** (celle testée). ⚠️ Pas « PubSubClient » : elle ne sait pas publier en QoS 1.
+
+### 7.3 Le broker (seulement sur le PC qui l'héberge)
+Docker Desktop lancé, terminal dans le dossier `ecostream`, fichier `.env` créé une fois (`copy .env.example .env`) :
+```
+docker compose --env-file .env -f infra/docker-compose.yml --profile mqtt up -d
+```
+✅ `Container ecostream-mosquitto Started`.
+Adresse de ce PC : `ipconfig` → « Carte réseau sans fil Wi-Fi » → **Adresse IPv4** (avec un partage d'iPhone : `172.20.10.x`).
+
+### 7.4 Vos réglages : `secrets.h`
+```
+copy esp32\emulateur_mqtt\secrets.example.h esp32\emulateur_mqtt\secrets.h
+```
+Puis dans Arduino, **File → Open** → `esp32/emulateur_mqtt/emulateur_mqtt.ino`, onglet **`secrets.h`** :
+- `#define GRANDEUR 3` (ESP3, humidité) ;
+- `WIFI_SSID` et `WIFI_PASSWORD` : le partage de connexion ;
+- `MQTT_HOST` : l'adresse IPv4 du PC du broker (7.3) ;
+- `MQTT_USER` et `MQTT_PASSWORD` : laissez `""`.
+⚠️ Écrivez-les dans **`secrets.h`**, jamais dans `secrets.example.h` (lui part sur GitHub). `secrets.h` est ignoré par Git.
+💡 VS Code souligne parfois `secrets.h` en rouge : il ne connaît pas Arduino, ce n'est pas une vraie erreur.
+
+### 7.5 Téléverser et vérifier
+1. **ESP32S3 Dev Module**, le port, **USB CDC On Boot → Enabled** ; téléversez ; **Serial Monitor** à 115200 baud.
+✅ Dans le Serial Monitor :
+```
+Wi-Fi OK, adresse de la carte : …
+Heure OK : 2026-…Z
+MQTT OK
+envoyé : {"event_id":"…","schema_version":"1.1","station_id":"station01",…}
+```
+2. Sur le PC du broker, écoutez ce qui arrive (c'est le « PC : lecture des données reçues » du prof) :
+```
+docker exec -it ecostream-mosquitto mosquitto_sub -t "env/stations/+/measurements" -q 1 -v
+```
+✅ Une ligne toutes les 3 s : `env/stations/station01/measurements {… "humidity_pct":… }`.
+Quand les 3 ESP32 tournent, les 3 grandeurs arrivent sur ce même topic.
+
+## La suite
+Le pont MQTT → Kafka de Yahia (R2) enverra ces messages dans `environment.raw`, où le consommateur de Marouane (R4)
+les valide et calcule les fenêtres 1 min / 5 min.
 
 ## Si ça bloque
 | Symptôme | Que faire |
@@ -112,3 +168,7 @@ Pour que l'ESP32 envoie ses mesures au lieu de les afficher, viendront dans l'or
 | Caractères bizarres dans le Serial Monitor | Vitesse du moniteur ≠ **115200 baud** |
 | « esp32 » introuvable dans Boards Manager | Vérifier l'adresse de l'étape 2, puis relancer Arduino IDE |
 | Une erreur rouge à la compilation | Capture d'écran sur le groupe |
+| `secrets.h: No such file or directory` | Étape 7.4 : copier `secrets.example.h` en `secrets.h` |
+| `Wi-Fi : connexion à …` puis des points sans fin | Nom exact et mot de passe du Wi-Fi ; partage en 2,4 GHz |
+| `Heure : attente du serveur NTP` sans fin | Le Wi-Fi n'a pas accès à Internet |
+| `MQTT : échec` | `MQTT_HOST` = IPv4 du PC du broker ; même Wi-Fi ; Mosquitto lancé (`docker ps`) ; pare-feu Windows, port 1883 |
