@@ -20,6 +20,58 @@ Le contrat est validé : lis **`schemas/README.md`, section 1 (Transport)**. Pou
 
 ---
 
+## 🆕 Phase 01 (2026-12-09) : le pont est la pièce qui manque — tu peux le coder sur ton PC dès maintenant
+
+### Où en est la chaîne
+```
+ESP32 de station01 ──MQTT──▶ Mosquitto ──▶ [ TON PONT ] ──▶ Kafka environment.raw ──▶ consommateur R4 ──▶ environment.clean
+      ✅ (PR n°14)            ✅ (infra/)      ❌ à faire           ✅ (Asmae)               ✅ (PR n°13)
+```
+- Les ESP32 publient déjà des messages v1.1 en **QoS 1** sur `env/stations/station01/measurements`
+  (`esp32/emulateur_mqtt/`, testé le 2026-12-09 : un message toutes les 3 s, conforme au contrat).
+- Le dossier `mqtt-bridge/` est encore vide : sans le pont, ces messages n'arrivent pas dans Kafka.
+- **Pas besoin du Raspberry Pi pour coder et tester le pont.** Tout tourne sur un PC : le Mosquitto de
+  développement d'Asmae (Docker, port 1883, connexions sans mot de passe), Kafka (`localhost:9092`) et le consommateur
+  de Marouane. Le même code ira ensuite sur le Pi : seules les valeurs du `.env` changeront.
+
+### Préparer ton PC (une fois)
+Terminal de VS Code, dossier `ecostream`, Docker Desktop lancé :
+1. `git switch main` puis `git pull`.
+2. Environnement Python de l'équipe (guide 00, section 4) : `.venv\Scripts\Activate.ps1`, puis
+   `python -m pip install -r requirements.txt`. `paho-mqtt` (2.2.0) et `confluent-kafka` (2.16.2) y sont déjà, versions figées.
+3. `copy .env.example .env` (si tu n'as pas encore de `.env`). Pour le Mosquitto de développement, mets dans **`.env`** :
+   `MQTT_HOST=localhost`, `MQTT_PORT=1883`, et laisse `MQTT_USER=` et `MQTT_PASSWORD=` **vides**.
+   Ton pont n'envoie un identifiant que si `MQTT_USER` est rempli (ce sera le cas sur le Pi, qui refuse les anonymes).
+4. Démarrer Kafka + Mosquitto, puis créer les topics :
+   ```
+   docker compose --env-file .env -f infra/docker-compose.yml --profile mqtt up -d
+   powershell -ExecutionPolicy Bypass -File infra\create_topics.ps1
+   ```
+
+### Réglages : reprends les noms déjà présents dans `.env.example`
+`MQTT_HOST`, `MQTT_PORT`, `MQTT_USER`, `MQTT_PASSWORD`, `KAFKA_BOOTSTRAP`, `KAFKA_TOPIC_RAW`.
+Lis-les avec `os.environ.get("NOM", valeur_par_défaut)`, comme Asmae dans `infra/produce_example.py`
+et Marouane dans `streaming/consumer.py`. Ne mets jamais d'adresse ni de mot de passe en dur dans le code.
+
+### Ce que le consommateur de Marouane vérifie sur chaque message du pont
+| Ce que tu envoies dans `environment.raw` | Sinon |
+|---|---|
+| **Clé** = le `station_id` pris dans le topic MQTT (`env/stations/station01/measurements` → `station01`) | Message rejeté `station_incoherente` (clé absente ou différente du JSON) |
+| **Valeur** = les octets du message MQTT **tels quels** (`message.payload`), sans les décoder ni les modifier | Le contrôle qualité est faussé |
+| **En-tête** `ingestion_ts_utc` = heure d'arrivée dans le pont, UTC, ISO 8601, ex. `2026-12-09T10:14:09.123Z` | En-tête absent ou illisible → `ingestion_ts_utc` vaut `null` dans `environment.clean` |
+💡 Les doublons de QoS 1 (même `event_id` reçu deux fois) : **ne les filtre pas** dans le pont, le consommateur s'en charge.
+
+### Tester ton pont de bout en bout (3 terminaux + 1 ESP32)
+1. Terminal 1 : ton pont (`python mqtt-bridge/<ton_fichier>.py`).
+2. Terminal 2 : le consommateur de Marouane, `python -m streaming.consumer`.
+3. Une source de messages : **ton ESP3** avec l'**étape 7** de ton guide P01, en mettant dans son `secrets.h`
+   l'adresse IPv4 de ton PC (`ipconfig`) et le même Wi-Fi que ton PC (partage de connexion 2,4 GHz).
+4. ✅ Toutes les minutes, le terminal 2 affiche `bilan : reçus=N, acceptés=N, rejetés={}` avec N qui augmente.
+   Une ligne `rejet station_incoherente` veut dire que la clé Kafka est fausse ; voir le tableau ci-dessus.
+5. Pour relire directement ce que ton pont a écrit : terminal 3, `python infra/replay.py` (script d'Asmae).
+
+---
+
 ## 0. Ta mission en une phrase
 Faire du Raspberry Pi le **point d'entrée** du système : il reçoit les messages MQTT des stations (Mosquitto),
 puis les transfère dans Kafka (le pont).
@@ -147,11 +199,11 @@ Sur le Pi (comme le schéma du sujet). Il doit pouvoir joindre **Kafka** : soit 
 sudo apt install -y python3-venv
 python3 -m venv ~/ecostream-venv
 source ~/ecostream-venv/bin/activate
-pip install paho-mqtt confluent-kafka
+pip install -r requirements.txt     # depuis le dossier ecostream cloné sur le Pi : versions figées de l'équipe
 ```
 ⚠️ Ne fais pas `pip install` en dehors d'un environnement virtuel : Raspberry Pi OS récent le refuse
 (« externally-managed-environment »), c'est normal.
-🔶 Vérifie que `confluent-kafka` s'installe bien sur le Pi (architecture ARM64) ; note la version dans `requirements.txt`.
+🔶 Vérifie que `confluent-kafka` 2.16.2 s'installe bien sur le Pi (architecture ARM64) ; sinon, préviens Asmae avant de changer la version.
 
 ### Ce que le pont doit faire (logique, à coder étape par étape)
 1. Lire la config depuis `.env` : adresse MQTT, identifiants `bridge`, adresse Kafka (`bootstrap.servers`).
@@ -187,7 +239,7 @@ pip install paho-mqtt confluent-kafka
 |---|---|
 | Samir (R1) | Adresse du Pi, port, identifiants des stations. |
 | Asmae (R3) | Adresse de Kafka accessible depuis le Pi ; nom exact du topic `environment.raw`. |
-| Marouane (R4) | Il lit `environment.raw` : clé `station_id` et en-tête `ingestion_ts_utc`, comme fixé par le contrat v1.0. Préviens-le si quelque chose change. |
+| Marouane (R4) | Il lit `environment.raw` : clé `station_id` et en-tête `ingestion_ts_utc`, comme fixé par le contrat (v1.1). Préviens-le si quelque chose change. |
 
 ## Checklist « fini »
 - [ ] Mosquitto démarre seul au boot, refuse les anonymes, logs consultables.
