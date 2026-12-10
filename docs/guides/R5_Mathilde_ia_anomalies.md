@@ -134,9 +134,64 @@ Exemple : les **70 % premiers** (en temps) pour l'apprentissage, les **30 % dern
 - ⚠️ Tous les chiffres du rapport doivent venir de ces fichiers, générés par ton code.
 
 ### Étape 7 — Livrer le détecteur aux autres
-- **À Marouane (R4)** : une fonction simple à appeler dans le consommateur temps réel, ex. `detecter(mesure, historique_station) → alerte ou None`.
-  La sortie contient les champs que **toi** tu remplis dans le format d'alerte (voir « 📦 Ce que Marouane a préparé pour toi » en haut).
-  Mettez-vous d'accord sur les entrées **avant** de coder.
+- **À Marouane (R4)** : une fonction simple à appeler dans le consommateur temps réel, `detecter(mesure, historique_station) → alerte ou None`.
+  Les entrées et la sortie exactes sont décrites juste en dessous (🆕 « L'interface de `detecter` »).
+
+#### 🆕 L'interface de `detecter` (2026-12-10) — 🔶 proposée par Marouane, à valider avec lui avant de coder
+
+Fichier : **`ml/detection.py`**. Le consommateur de Marouane l'utilise avec `from ml.detection import detecter`,
+et l'appelle **une fois pour chaque mesure acceptée**, dès qu'elle arrive.
+
+```python
+def detecter(mesure, historique_station):
+    ...
+    return None   # mesure normale
+    # ou, si c'est une anomalie :
+    return {
+        "detector": "statistique",          # ou "isolation_forest"
+        "field": "temperature_c",           # ou "humidity_pct", "pressure_hpa", ou None
+        "value": 13.9,                      # mesure[field], ou None si field est None
+        "score": 4.6,
+        "threshold": 3.0,
+        "message": "Température inhabituelle à station01 : 13.9 °C (z-score 4.6, seuil 3.0)",  # ou None
+    }
+```
+
+**Ce que tu reçois**
+
+| Paramètre | Contenu |
+|---|---|
+| `mesure` | un `dict` Python : **un message `environment.clean`** déjà validé (format de `schemas/example_clean_v1.json`, contrat section 10). Tu y trouves les valeurs, `quality_flag`, `suspect_fields`, `window_1min` et `window_5min`. |
+| `historique_station` | une `list` de `dict` au **même format** : les messages **précédents** de la **même station** sur les **5 dernières minutes**, du plus ancien au plus récent. Elle **ne contient pas** `mesure`. Elle est **vide** au démarrage du consommateur. |
+
+**Ce que tu renvoies**
+- `None` si la mesure est normale ;
+- sinon **un** `dict` avec exactement les 6 clés de l'exemple : `detector`, `field`, `value`, `score`, `threshold`, `message`.
+  `score` et `threshold` sont des nombres. Si `message` vaut `None`, Marouane écrit une phrase standard.
+- Marouane ajoute le reste (`alert_id`, `event_id`, `station_id`, `timestamp_utc`, `detected_ts_utc`, `schema_version`),
+  vérifie l'alerte avec `schemas/alert_v1.schema.json` et la publie dans `environment.alerts`.
+
+**Les règles pour que ça marche en temps réel**
+1. ⚠️ **`station01` = 3 ESP32, une grandeur chacun** : dans un message de `station01`, **une seule** des 3 grandeurs a une valeur,
+   les 2 autres valent `null`. Pour une grandeur, ne garde dans `historique_station` que les messages où elle n'est pas `null`.
+   `station02` (le simulateur) a les 3 grandeurs dans chaque message. Un modèle qui regarde les 3 grandeurs à la fois
+   (Isolation Forest sur 3 colonnes) ne peut donc servir qu'à `station02` : pour `station01`, il faut travailler grandeur par grandeur.
+2. **Rapide** : la fonction est appelée à chaque mesure. Pas de lecture de fichier, pas de réseau, pas d'entraînement **dans** la fonction.
+   Le modèle est entraîné à l'avance ; s'il faut le charger, on le charge **une seule fois**, quand le module est importé.
+3. **Ne modifie pas** `mesure` ni `historique_station` : Marouane les réutilise après l'appel.
+4. **Ne plante pas** : historique trop court, valeur `null`… → renvoie `None`.
+   (Marouane attrape quand même les erreurs et les journalise, sans arrêter le consommateur.)
+5. **Une alerte au plus par mesure** : en temps réel, on fait tourner **une** méthode (🔶 la meilleure de ta comparaison, à décider ensemble).
+6. 🔶 À décider ensemble : une mesure déjà marquée `quality_flag = "suspect"` (hors des plages normales du prof) doit-elle aussi lever une alerte ?
+
+**Tester ta fonction sans Kafka** (depuis le dossier `ecostream`) :
+```python
+import json
+from ml.detection import detecter
+
+mesure = json.load(open("schemas/example_clean_v1.json", encoding="utf-8"))
+print(detecter(mesure, []))   # historique vide : doit renvoyer None, sans erreur
+```
 - **À Kenza (R6)** : un script d'évaluation lançable par Airflow, ex. `python -m ml.evaluate` qui écrit un fichier de métriques.
 - Si tu sauvegardes un modèle entraîné (ex. avec `joblib`) : ⚠️ ne jamais charger un fichier modèle venu d'ailleurs (risque de sécurité) ;
   on ne charge que ceux que **ton** code a produits.
