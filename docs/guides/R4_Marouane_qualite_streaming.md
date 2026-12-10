@@ -113,7 +113,7 @@ Ctrl + C → `consumer.close()` (rend la main au groupe proprement) et `producer
 ---
 
 ## Semaines 3 et 4
-- S3 : intégrer le détecteur de Mathilde ; tester le **rejeu** avec Asmae (le consommateur retraite tout → aucun doublon en sortie).
+- S3 : intégrer le détecteur de Mathilde ; tester le **rejeu** avec Asmae (le consommateur retraite tout ; sa mémoire des `event_id` repart vide, donc `environment.clean` reçoit les mesures en double, et c'est la clé primaire `event_id` de Kenza qui les écarte). Fait le 2026-12-10 : voir `docs/demo_rejeu.md`.
 - S4 : campagne de 20 min ; tes compteurs de rejets sont des résultats du rapport.
 - Rapport : contrat de données, règles de validation, déduplication, politique de retard, fenêtres, garantie at-least-once.
 
