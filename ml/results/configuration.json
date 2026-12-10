@@ -1,0 +1,73 @@
+{
+  "rolling_iqr_k": 3.0,
+  "isolation_forest_quantile": 0.999,
+  "isolation_forest_parameters": {
+    "n_estimators": 100,
+    "max_samples": 256,
+    "contamination": "auto",
+    "random_state": 42,
+    "n_jobs": 1
+  },
+  "forest_features": [
+    "valeur",
+    "moyenne_passée",
+    "écart_type_passé",
+    "différence",
+    "écart_à_la_moyenne",
+    "longueur_série_identique"
+  ],
+  "boundaries_utc": {
+    "fit_start": "2026-12-01T00:00:00Z",
+    "calibration_start": "2026-12-01T06:00:00Z",
+    "validation_start": "2026-12-01T07:12:00Z",
+    "test_start": "2026-12-01T09:36:00Z",
+    "test_end": "2026-12-01T12:00:00Z"
+  },
+  "cadence_s": 3,
+  "historical_window_s": 300,
+  "station_timeout_s": 9,
+  "models": [
+    {
+      "station_id": "station01",
+      "field": "temperature_c",
+      "fit_samples": 7180,
+      "calibration_samples": 1440,
+      "threshold": 0.6822104051293476
+    },
+    {
+      "station_id": "station01",
+      "field": "humidity_pct",
+      "fit_samples": 7180,
+      "calibration_samples": 1440,
+      "threshold": 0.6679867279053757
+    },
+    {
+      "station_id": "station01",
+      "field": "pressure_hpa",
+      "fit_samples": 7180,
+      "calibration_samples": 1440,
+      "threshold": 0.675397510283974
+    },
+    {
+      "station_id": "station02",
+      "field": "temperature_c",
+      "fit_samples": 7180,
+      "calibration_samples": 1440,
+      "threshold": 0.6635044005569138
+    },
+    {
+      "station_id": "station02",
+      "field": "humidity_pct",
+      "fit_samples": 7180,
+      "calibration_samples": 1440,
+      "threshold": 0.6652435761478963
+    },
+    {
+      "station_id": "station02",
+      "field": "pressure_hpa",
+      "fit_samples": 7180,
+      "calibration_samples": 1440,
+      "threshold": 0.6716415602096304
+    }
+  ]
+}

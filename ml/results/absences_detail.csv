@@ -1,0 +1,11 @@
+partition,interval_id,station_id,start_utc,detected,delay_s
+validation,validation-station01-03,station01,2026-12-01T07:43:15Z,True,8.0
+validation,validation-station01-08,station01,2026-12-01T08:50:03Z,True,8.0
+validation,validation-station02-02,station02,2026-12-01T07:30:12Z,True,6.0
+validation,validation-station02-06,station02,2026-12-01T08:24:03Z,True,6.0
+validation,validation-station02-10,station02,2026-12-01T09:16:09Z,True,6.0
+test,test-station01-02,station01,2026-12-01T09:54:09Z,True,8.0
+test,test-station01-06,station01,2026-12-01T10:48:00Z,True,8.0
+test,test-station01-10,station01,2026-12-01T11:40:09Z,True,8.0
+test,test-station02-03,station02,2026-12-01T10:07:03Z,True,6.0
+test,test-station02-08,station02,2026-12-01T11:14:12Z,True,6.0
