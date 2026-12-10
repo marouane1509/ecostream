@@ -1,0 +1,8 @@
+﻿NAME                  CPU %     MEM USAGE / LIMIT
+ecostream-mosquitto   0.08%     1.875MiB / 7.579GiB
+ecostream-postgres    0.00%     35.68MiB / 7.579GiB
+ecostream-kafka       2.15%     572.1MiB / 7.579GiB
+labo                  0.00%     1.98MiB / 7.579GiB
+hadoop                1.32%     559.7MiB / 7.579GiB
+kafka                 2.53%     620.4MiB / 7.579GiB
+mongo                 0.64%     80.06MiB / 7.579GiB
