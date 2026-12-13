@@ -1,0 +1,4012 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "ecostream-monitoring-visual",
+    "generation": 2,
+    "creationTimestamp": "2026-12-10T22:56:48Z",
+    "labels": {},
+    "annotations": {}
+  },
+  "spec": {
+    "annotations": [
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "spec": {},
+            "labels": {
+              "grafana.app/export-label": "grafana-1"
+            }
+          },
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "builtIn": true
+        }
+      }
+    ],
+    "cursorSync": "Off",
+    "description": "EcoStream — monitoring temps quasi réel, anomalies et qualité. Source PostgreSQL en lecture seule.",
+    "editable": true,
+    "elements": {
+      "panel-1": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT (SELECT temperature_c AS \"Valeur\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND temperature_c IS NOT NULL ORDER BY timestamp_utc DESC, event_id DESC LIMIT 1) AS \"Valeur\")\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990.0') || ' °C'), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#2DD4BF' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-1\" title=\"Dernière valeur non nulle dans la période, parmi les stations sélectionnées. Pour plusieurs stations, dernière valeur toutes stations confondues.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Température</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-1\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Température</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-1 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-1 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-1 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232DD4BF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2014.5V5a3%203%200%200%201%206%200v9.5a5%205%200%201%201-6%200Z%22%2F%3E%3Cpath%20d%3D%22M12%208v9%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2218%22%20r%3D%221.5%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-1 .eco-main {flex:1;min-width:0;}\n.eco-kpi-1 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-1 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-10": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10,
+          "title": "Évolution des PM2.5",
+          "description": "Mesures nettoyées; horodatages identiques regroupés par moyenne. Moyennes issues de window_stats quand disponibles. NULL non remplacé par zéro.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "SELECT timestamp_utc AS \"time\", station_id, AVG(pm25_ugm3) AS \"Mesure\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND pm25_ugm3 IS NOT NULL GROUP BY 1,2 ORDER BY 1,2",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix: µg/m³",
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#38BDF8"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 7,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 4,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Mesure.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#38BDF8",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 1 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#38BDF8",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 5 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#2DD4BF",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-11": {
+        "kind": "Panel",
+        "spec": {
+          "id": 11,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT COUNT(*) AS \"Alertes\" FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE CASE WHEN v=0 THEN '#2DD4BF' ELSE '#F05D62' END END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-11\" title=\"Nombre de lignes d’alertes uniques, pas nécessairement nombre d’événements distincts.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Alertes</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-11\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Alertes</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-11 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-11 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-11 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5A623%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%202%2021h20L12%203Z%22%2F%3E%3Cpath%20d%3D%22M12%209v5m0%203v1%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-11 .eco-main {flex:1;min-width:0;}\n.eco-kpi-11 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-11 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-12": {
+        "kind": "Panel",
+        "spec": {
+          "id": 12,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT COUNT(DISTINCT station_id) AS \"Stations\" FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#38BDF8' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-12\" title=\"Nombre de stations avec au moins une alerte.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Stations concernées</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-12\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Stations concernées</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-12 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-12 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-12 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2338BDF8%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M19%209c0%205-7%2012-7%2012S5%2014%205%209a7%207%200%201%201%2014%200Z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%229%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-12 .eco-main {flex:1;min-width:0;}\n.eco-kpi-12 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-12 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-13": {
+        "kind": "Panel",
+        "spec": {
+          "id": 13,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT EXTRACT(EPOCH FROM MAX(timestamp_utc))*1000 AS \"Dernière alerte\" FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(to_timestamp(v::double precision/1000) AT TIME ZONE 'UTC','DD/MM HH24:MI:SS') || ' UTC'), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#F5A623' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-13\" title=\"Date et heure de la dernière alerte dans la période.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Dernière alerte</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-13\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Dernière alerte</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-13 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-13 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-13 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5A623%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M12%206v6l4%203%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-13 .eco-main {flex:1;min-width:0;}\n.eco-kpi-13 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-13 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n.eco-kpi-13 .eco-value {font-size:clamp(13px,1.3vw,21px);white-space:normal;}",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-14": {
+        "kind": "Panel",
+        "spec": {
+          "id": 14,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT COUNT(DISTINCT details->>'detector') AS \"Détecteurs\" FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#2DD4BF' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-14\" title=\"Nombre de méthodes distinctes ayant émis une alerte.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Détecteurs</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-14\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Détecteurs</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-14 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-14 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-14 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232DD4BF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208V3h5m8%200h5v5m0%208v5h-5m-8%200H3v-5M6%2012h12%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-14 .eco-main {flex:1;min-width:0;}\n.eco-kpi-14 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-14 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-15": {
+        "kind": "Panel",
+        "spec": {
+          "id": 15,
+          "title": "Température & anomalies",
+          "description": "Points rouges = alertes sur temperature_c. Les alertes de test peuvent apparaître sans mesure associée.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "WITH m AS (\n SELECT timestamp_utc AS \"time\", station_id, AVG(temperature_c) AS \"Température\"\n FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND temperature_c IS NOT NULL GROUP BY 1,2\n), a AS (\n SELECT timestamp_utc AS \"time\", station_id, AVG(CASE WHEN jsonb_typeof(details->'value')='number' THEN (details->>'value')::double precision END) AS \"Anomalie\"\n FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND details->>'field'='temperature_c' GROUP BY 1,2\n)\nSELECT COALESCE(m.\"time\",a.\"time\") AS \"time\", COALESCE(m.station_id,a.station_id) AS station_id, m.\"Température\", a.\"Anomalie\"\nFROM m FULL JOIN a ON m.\"time\"=a.\"time\" AND m.station_id=a.station_id ORDER BY 1,2",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "celsius",
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 7,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 4,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Anomalie.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#EF4444",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.drawStyle",
+                        "value": "points"
+                      },
+                      {
+                        "id": "custom.showPoints",
+                        "value": "always"
+                      },
+                      {
+                        "id": "custom.pointSize",
+                        "value": 9
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-16": {
+        "kind": "Panel",
+        "spec": {
+          "id": 16,
+          "title": "Alertes par variable",
+          "description": "Répartition des alertes par champ signalé.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT CASE details->>'field' WHEN 'temperature_c' THEN 'Température' WHEN 'humidity_pct' THEN 'Humidité' WHEN 'pressure_hpa' THEN 'Pression' WHEN 'pm25_ugm3' THEN 'PM2.5' ELSE COALESCE(details->>'field','Non renseigné') END AS \"Variable\", COUNT(*) AS \"Alertes\" FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) GROUP BY 1 ORDER BY 2 DESC",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "barchart",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "barRadius": 0,
+                "barWidth": 0.7,
+                "fullHighlight": false,
+                "groupWidth": 0.8,
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "orientation": "horizontal",
+                "showValue": "always",
+                "stacking": "none",
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                },
+                "xTickLabelRotation": 0,
+                "xTickLabelSpacing": 0
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#F5A623"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "fillOpacity": 80,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "lineWidth": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-17": {
+        "kind": "Panel",
+        "spec": {
+          "id": 17,
+          "title": "Alertes par détecteur",
+          "description": "Nombre de signalements par méthode; ne mesure pas leur précision.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT CASE details->>'detector' WHEN 'statistique' THEN 'Statistique' WHEN 'isolation_forest' THEN 'Isolation Forest' ELSE COALESCE(details->>'detector','Non renseigné') END AS \"Détecteur\", COUNT(*) AS \"Alertes\" FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) GROUP BY 1 ORDER BY 2 DESC",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "barchart",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "barRadius": 0,
+                "barWidth": 0.7,
+                "fullHighlight": false,
+                "groupWidth": 0.8,
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "orientation": "horizontal",
+                "showValue": "always",
+                "stacking": "none",
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                },
+                "xTickLabelRotation": 0,
+                "xTickLabelSpacing": 0
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#38BDF8"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "fillOpacity": 80,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "lineWidth": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-18": {
+        "kind": "Panel",
+        "spec": {
+          "id": 18,
+          "title": "Historique des alertes",
+          "description": "Informations extraites du JSONB details. 500 alertes les plus récentes. Les scores de méthodes différentes ne sont pas directement comparables.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT timestamp_utc AS \"Heure\", station_id AS \"Station\", details->>'field' AS \"Variable\", details->>'value' AS \"Valeur\", details->>'detector' AS \"Détecteur\", details->>'score' AS \"Score\", details->>'threshold' AS \"Seuil\", details->>'message' AS \"Message\" FROM alerts WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) ORDER BY timestamp_utc DESC LIMIT 500",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [],
+                "zebraStriping": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#2DD4BF"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Heure"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "dateTimeAsIso"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-19": {
+        "kind": "Panel",
+        "spec": {
+          "id": 19,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT COUNT(*) AS \"Mesures\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#2DD4BF' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-19\" title=\"Nombre de mesures stockées pendant la période.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Mesures</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-19\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Mesures</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-19 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-19 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-19 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232DD4BF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V14m5%206V9m5%2011V5m5%2015V2%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-19 .eco-main {flex:1;min-width:0;}\n.eco-kpi-19 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-19 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-2": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT (SELECT humidity_pct AS \"Valeur\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND humidity_pct IS NOT NULL ORDER BY timestamp_utc DESC, event_id DESC LIMIT 1) AS \"Valeur\")\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990.0') || ' %'), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#38BDF8' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-2\" title=\"Dernière valeur non nulle dans la période, parmi les stations sélectionnées. Pour plusieurs stations, dernière valeur toutes stations confondues.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Humidité</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-2\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Humidité</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-2 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-2 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-2 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2338BDF8%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202C9%207%205%2011%205%2015a7%207%200%200%200%2014%200c0-4-4-8-7-13Z%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-2 .eco-main {flex:1;min-width:0;}\n.eco-kpi-2 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-2 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-20": {
+        "kind": "Panel",
+        "spec": {
+          "id": 20,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT COUNT(*) FILTER (WHERE cardinality(suspect_fields)>0) AS \"Suspectes\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE CASE WHEN v=0 THEN '#2DD4BF' ELSE '#F5A623' END END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-20\" title=\"Mesures comportant au moins un champ suspect.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Suspectes</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-20\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Suspectes</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-20 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-20 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-20 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232DD4BF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%202%2021h20L12%203Z%22%2F%3E%3Cpath%20d%3D%22M12%209v5m0%203v1%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-20 .eco-main {flex:1;min-width:0;}\n.eco-kpi-20 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-20 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-21": {
+        "kind": "Panel",
+        "spec": {
+          "id": 21,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT EXTRACT(EPOCH FROM (now()-MAX(timestamp_utc))) AS \"Fraîcheur\" FROM measurements WHERE station_id IN (${station:sqlstring}))\nSELECT COALESCE((CASE WHEN v >= 3600 THEN to_char(v/3600,'FM999999990.0') || ' h' WHEN v>=60 THEN to_char(v/60,'FM999999990.0') || ' min' ELSE to_char(v,'FM999999990.0') || ' s' END), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE CASE WHEN v>=30 THEN '#F05D62' WHEN v>=9 THEN '#F5A623' ELSE '#2DD4BF' END END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-21\" title=\"Âge en secondes de la dernière mesure des stations sélectionnées à l’instant présent, indépendamment de la période historique.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Fraîcheur</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-21\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Fraîcheur</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-21 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-21 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-21 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232DD4BF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M12%206v6l4%203%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-21 .eco-main {flex:1;min-width:0;}\n.eco-kpi-21 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-21 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-22": {
+        "kind": "Panel",
+        "spec": {
+          "id": 22,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT CASE WHEN COUNT(*)=COUNT(duplicate_count) THEN SUM(duplicate_count) END AS \"Doublons\" FROM daily_quality_report WHERE report_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date)\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#38BDF8' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-22\" title=\"Compteurs globaux Airflow sur les dates UTC incluses; indépendants du filtre station. N/D tant que le compteur n’est pas disponible.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Doublons</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-22\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Doublons</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-22 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-22 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-22 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2338BDF8%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%203%2010%205-10%205L2%208l10-5Zm-10%209%2010%205%2010-5M2%2016l10%205%2010-5%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-22 .eco-main {flex:1;min-width:0;}\n.eco-kpi-22 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-22 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-23": {
+        "kind": "Panel",
+        "spec": {
+          "id": 23,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT CASE WHEN COUNT(*)=COUNT(rejected_count) THEN SUM(rejected_count) END AS \"Rejets\" FROM daily_quality_report WHERE report_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date)\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#F5A623' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-23\" title=\"Compteurs globaux Airflow sur les dates UTC incluses; indépendants du filtre station.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Rejets</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-23\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Rejets</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-23 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-23 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-23 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5A623%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22m8%208%208%208m0-8-8%208%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-23 .eco-main {flex:1;min-width:0;}\n.eco-kpi-23 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-23 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-24": {
+        "kind": "Panel",
+        "spec": {
+          "id": 24,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT (SELECT missing_rate_pct AS \"Taux\" FROM daily_quality_report WHERE report_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date ORDER BY report_date DESC LIMIT 1) AS \"Valeur\")\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990.0') || ' %'), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#F5A623' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-24\" title=\"Dernier rapport journalier global de la période UTC, non filtré par station. N/D si indisponible.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Données manquantes</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-24\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Données manquantes</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-24 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-24 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-24 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5A623%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M7%2012h10%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-24 .eco-main {flex:1;min-width:0;}\n.eco-kpi-24 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-24 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-25": {
+        "kind": "Panel",
+        "spec": {
+          "id": 25,
+          "title": "Qualité des mesures",
+          "description": "Répartition selon quality_flag tel que produit par le streaming.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT CASE quality_flag WHEN 'ok' THEN 'Valides (ok)' WHEN 'suspect' THEN 'Suspectes' ELSE quality_flag END AS \"Qualité\" , COUNT(*) AS \"Mesures\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) GROUP BY 1 ORDER BY 1",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "piechart",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "displayLabels": [
+                  "percent"
+                ],
+                "legend": {
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "values": [
+                    "value",
+                    "percent"
+                  ]
+                },
+                "pieType": "donut",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": true
+                },
+                "sort": "desc",
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic",
+                    "fixedColor": "#73BF69"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-26": {
+        "kind": "Panel",
+        "spec": {
+          "id": 26,
+          "title": "Latence de stockage",
+          "description": "Délai entre l’heure de mesure et son insertion PostgreSQL, différent de la fraîcheur actuelle. Moyenne par horodatage et station.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "SELECT timestamp_utc AS \"time\", station_id, AVG(EXTRACT(EPOCH FROM (inserted_at_utc-timestamp_utc))) AS \"Latence\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) GROUP BY 1,2 ORDER BY 1,2",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "decimals": 2,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 7,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 4,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-27": {
+        "kind": "Panel",
+        "spec": {
+          "id": 27,
+          "title": "Statistiques quotidiennes par station",
+          "description": "Résultats des agrégations Airflow; tableau vide tant que le DAG n’a pas produit de statistiques. Dates UTC.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT report_date AS \"Date\", station_id AS \"Station\", measurement_count AS \"Mesures\", ROUND(avg_temperature_c::numeric,2) AS \"Temp. moyenne\", ROUND(avg_humidity_pct::numeric,2) AS \"Humidité moyenne\", ROUND(avg_pressure_hpa::numeric,2) AS \"Pression moyenne\", ROUND(avg_pm25_ugm3::numeric,2) AS \"PM2.5 moyenne\" FROM daily_station_stats WHERE report_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date AND station_id IN (${station:sqlstring}) ORDER BY report_date DESC,station_id LIMIT 365",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [],
+                "zebraStriping": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#2DD4BF"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-28": {
+        "kind": "Panel",
+        "spec": {
+          "id": 28,
+          "title": "Rapport qualité quotidien — global",
+          "description": "Rapports Airflow globaux, non filtrables par station (table sans station_id). NULL signifie non disponible.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "SELECT report_date AS \"Date\", missing_rate_pct AS \"Manquants (%)\", duplicate_count AS \"Doublons\", rejected_count AS \"Rejets\", freshness_seconds AS \"Fraîcheur (s)\" FROM daily_quality_report WHERE report_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'UTC')::date ORDER BY report_date DESC LIMIT 365",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [],
+                "zebraStriping": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "#2DD4BF"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-29": {
+        "kind": "Panel",
+        "spec": {
+          "id": 29,
+          "title": "Interprétation & limites",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "text",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false,
+                  "showMiniMap": false
+                },
+                "content": "**N/D** : donnée non disponible. Les rapports quotidiens proviennent d’Airflow. Les compteurs de rejet et de déduplication nécessitent la télémétrie du streaming. Les données synthétiques et réelles ne sont pas distinguées dans ce tableau. Les compteurs quotidiens sont globaux (toutes stations), contrairement aux mesures en direct. Les seuils de fraîcheur 9 s / 30 s sont des paramètres de démonstration, non des garanties de service.",
+                "mode": "markdown"
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT (SELECT pressure_hpa AS \"Valeur\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND pressure_hpa IS NOT NULL ORDER BY timestamp_utc DESC, event_id DESC LIMIT 1) AS \"Valeur\")\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990.0') || ' hPa'), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#2DD4BF' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-3\" title=\"Dernière valeur non nulle dans la période, parmi les stations sélectionnées. Pour plusieurs stations, dernière valeur toutes stations confondues.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Pression</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-3\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Pression</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-3 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-3 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-3 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232DD4BF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2018a9%209%200%201%201%2016%200H4Z%22%2F%3E%3Cpath%20d%3D%22m12%2014%205-5M5%2012h2m10%200h2M12%205v2%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2214%22%20r%3D%221%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-3 .eco-main {flex:1;min-width:0;}\n.eco-kpi-3 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-3 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n.eco-kpi-3 .eco-value {font-size:clamp(15px,1.65vw,26px);}",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-4": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT (SELECT pm25_ugm3 AS \"Valeur\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND pm25_ugm3 IS NOT NULL ORDER BY timestamp_utc DESC, event_id DESC LIMIT 1) AS \"Valeur\")\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990.0') || ' µg/m³'), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#38BDF8' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-4\" title=\"Dernière valeur non nulle dans la période, parmi les stations sélectionnées. Pour plusieurs stations, dernière valeur toutes stations confondues.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">PM2.5</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-4\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">PM2.5</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-4 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-4 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-4 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2338BDF8%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%226%22%20cy%3D%226%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%225%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2218%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2218%22%20r%3D%222%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-4 .eco-main {flex:1;min-width:0;}\n.eco-kpi-4 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-4 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n.eco-kpi-4 .eco-value {font-size:clamp(15px,1.65vw,26px);}",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-5": {
+        "kind": "Panel",
+        "spec": {
+          "id": 5,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT COUNT(*) AS \"Mesures\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#2DD4BF' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-5\" title=\"Nombre de lignes uniques effectivement stockées.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Mesures</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-5\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Mesures</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-5 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-5 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-5 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%232DD4BF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V14m5%206V9m5%2011V5m5%2015V2%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-5 .eco-main {flex:1;min-width:0;}\n.eco-kpi-5 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-5 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-6": {
+        "kind": "Panel",
+        "spec": {
+          "id": 6,
+          "title": "",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "WITH metric AS (SELECT COUNT(DISTINCT station_id) AS \"Stations\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}))\nSELECT COALESCE((to_char(v::numeric,'FM999999999999990') || ''), 'N/D') AS display_value,\nCASE WHEN v IS NULL THEN '#8C98A4' ELSE '#38BDF8' END AS tone\nFROM metric AS m(v)",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "marcusolsson-dynamictext-panel",
+            "version": "6.3.1",
+            "spec": {
+              "options": {
+                "afterRender": "",
+                "content": "<div class=\"eco-kpi-6\" title=\"Nombre de stations distinctes avec au moins une mesure durant la période.\"><div class=\"eco-line\"><span class=\"eco-icon\" aria-hidden=\"true\"></span><div class=\"eco-main\"><div class=\"eco-label\">Stations</div><div class=\"eco-value\" style=\"color:{{tone}}\">{{display_value}}</div></div></div></div>",
+                "contentPartials": [],
+                "defaultContent": "<div class=\"eco-kpi-6\"><div class=\"eco-line\"><span class=\"eco-icon\"></span><div class=\"eco-main\"><div class=\"eco-label\">Stations</div><div class=\"eco-value\" style=\"color:#8C98A4\">N/D</div></div></div></div>",
+                "editor": {
+                  "format": "auto",
+                  "height": 150,
+                  "language": "html"
+                },
+                "editors": [
+                  "styles"
+                ],
+                "externalScripts": [],
+                "externalStyles": [],
+                "helpers": "",
+                "renderMode": "everyRow",
+                "styles": ".eco-kpi-6 {box-sizing:border-box;width:100%;height:100%;min-height:76px;display:flex;align-items:center;padding:10px 11px;border:1px solid #344753;border-radius:9px;background:linear-gradient(115deg,#142830,#151E26);font-family:inherit;color:#E5EDF3;overflow:hidden;}\n.eco-kpi-6 .eco-line {display:flex;align-items:center;gap:9px;width:100%;min-width:0;}\n.eco-kpi-6 .eco-icon {display:block;width:30px;height:30px;flex:0 0 30px;background-image:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2338BDF8%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2010v11m-5%200%205-11%205%2011M8%207a4%204%200%200%201%208%200M4%207a8%208%200%200%201%2016%200%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%227%22%20r%3D%221%22%2F%3E%3C%2Fsvg%3E\");background-size:contain;background-repeat:no-repeat;background-position:center;}\n.eco-kpi-6 .eco-main {flex:1;min-width:0;}\n.eco-kpi-6 .eco-label {font-size:13px;font-weight:500;line-height:1.3;color:#C9D5DE;white-space:normal;margin-bottom:5px;}\n.eco-kpi-6 .eco-value {font-size:clamp(16px,2.0vw,30px);font-weight:650;line-height:1.1;white-space:nowrap;letter-spacing:-.4px;}\n",
+                "wrap": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              }
+            }
+          },
+          "transparent": true
+        }
+      },
+      "panel-7": {
+        "kind": "Panel",
+        "spec": {
+          "id": 7,
+          "title": "Évolution de la température",
+          "description": "Mesures nettoyées; horodatages identiques regroupés par moyenne. Moyennes issues de window_stats quand disponibles. NULL non remplacé par zéro.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "WITH raw AS (SELECT timestamp_utc AS \"time\", station_id, AVG(temperature_c) AS \"Mesure\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND temperature_c IS NOT NULL GROUP BY 1,2 ORDER BY 1,2),\nwin AS (\n SELECT window_end_utc AS \"time\", station_id,\n MAX((stats->'temperature_c'->>'mean')::double precision) FILTER (WHERE window_size_seconds=60) AS \"Moyenne 1 min\",\n MAX((stats->'temperature_c'->>'mean')::double precision) FILTER (WHERE window_size_seconds=300) AS \"Moyenne 5 min\"\n FROM window_stats WHERE $__timeFilter(window_end_utc) AND station_id IN (${station:sqlstring})\n GROUP BY 1,2\n)\nSELECT COALESCE(raw.\"time\", win.\"time\") AS \"time\", COALESCE(raw.station_id,win.station_id) AS station_id,\n raw.\"Mesure\", win.\"Moyenne 1 min\", win.\"Moyenne 5 min\"\nFROM raw FULL JOIN win ON raw.\"time\"=win.\"time\" AND raw.station_id=win.station_id\nORDER BY 1,2",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "celsius",
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 7,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 4,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Mesure.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#2DD4BF",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 1 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#38BDF8",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 5 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#2DD4BF",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-8": {
+        "kind": "Panel",
+        "spec": {
+          "id": 8,
+          "title": "Évolution de l’humidité",
+          "description": "Mesures nettoyées; horodatages identiques regroupés par moyenne. Moyennes issues de window_stats quand disponibles. NULL non remplacé par zéro.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "WITH raw AS (SELECT timestamp_utc AS \"time\", station_id, AVG(humidity_pct) AS \"Mesure\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND humidity_pct IS NOT NULL GROUP BY 1,2 ORDER BY 1,2),\nwin AS (\n SELECT window_end_utc AS \"time\", station_id,\n MAX((stats->'humidity_pct'->>'mean')::double precision) FILTER (WHERE window_size_seconds=60) AS \"Moyenne 1 min\",\n MAX((stats->'humidity_pct'->>'mean')::double precision) FILTER (WHERE window_size_seconds=300) AS \"Moyenne 5 min\"\n FROM window_stats WHERE $__timeFilter(window_end_utc) AND station_id IN (${station:sqlstring})\n GROUP BY 1,2\n)\nSELECT COALESCE(raw.\"time\", win.\"time\") AS \"time\", COALESCE(raw.station_id,win.station_id) AS station_id,\n raw.\"Mesure\", win.\"Moyenne 1 min\", win.\"Moyenne 5 min\"\nFROM raw FULL JOIN win ON raw.\"time\"=win.\"time\" AND raw.station_id=win.station_id\nORDER BY 1,2",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#38BDF8"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 7,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 4,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Mesure.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#38BDF8",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 1 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#38BDF8",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 5 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#2DD4BF",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-9": {
+        "kind": "Panel",
+        "spec": {
+          "id": 9,
+          "title": "Évolution de la pression",
+          "description": "Mesures nettoyées; horodatages identiques regroupés par moyenne. Moyennes issues de window_stats quand disponibles. NULL non remplacé par zéro.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "grafana-postgresql-datasource",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${pg_source}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "WITH raw AS (SELECT timestamp_utc AS \"time\", station_id, AVG(pressure_hpa) AS \"Mesure\" FROM measurements WHERE $__timeFilter(timestamp_utc) AND station_id IN (${station:sqlstring}) AND pressure_hpa IS NOT NULL GROUP BY 1,2 ORDER BY 1,2),\nwin AS (\n SELECT window_end_utc AS \"time\", station_id,\n MAX((stats->'pressure_hpa'->>'mean')::double precision) FILTER (WHERE window_size_seconds=60) AS \"Moyenne 1 min\",\n MAX((stats->'pressure_hpa'->>'mean')::double precision) FILTER (WHERE window_size_seconds=300) AS \"Moyenne 5 min\"\n FROM window_stats WHERE $__timeFilter(window_end_utc) AND station_id IN (${station:sqlstring})\n GROUP BY 1,2\n)\nSELECT COALESCE(raw.\"time\", win.\"time\") AS \"time\", COALESCE(raw.station_id,win.station_id) AS station_id,\n raw.\"Mesure\", win.\"Moyenne 1 min\", win.\"Moyenne 5 min\"\nFROM raw FULL JOIN win ON raw.\"time\"=win.\"time\" AND raw.station_id=win.station_id\nORDER BY 1,2",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "grafana-postgresql-datasource-1",
+                        "grafana.app/export-datasource-name": "${pg_source}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix: hPa",
+                  "decimals": 1,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "#2DD4BF"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "noValue": "N/D",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 7,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 4,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Mesure.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#2DD4BF",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 1 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#38BDF8",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^Moyenne 5 min.*/"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#2DD4BF",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "TabsLayout",
+      "spec": {
+        "tabs": [
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Monitoring environnemental",
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-1"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 4,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-2"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 8,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-3"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-4"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 16,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-5"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 20,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-6"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 3,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-7"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 3,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-8"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 12,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-9"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 12,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-10"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Détection des anomalies",
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 6,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-11"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 6,
+                        "y": 0,
+                        "width": 6,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-12"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 6,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-13"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 18,
+                        "y": 0,
+                        "width": 6,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-14"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 3,
+                        "width": 15,
+                        "height": 12,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-15"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 15,
+                        "y": 3,
+                        "width": 9,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-16"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 15,
+                        "y": 9,
+                        "width": 9,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-17"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 15,
+                        "width": 24,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-18"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Qualité & Reporting",
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-19"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 4,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-20"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 8,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-21"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-22"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 16,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-23"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 20,
+                        "y": 0,
+                        "width": 4,
+                        "height": 3,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-24"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 3,
+                        "width": 9,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-25"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 9,
+                        "y": 3,
+                        "width": 15,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-26"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 12,
+                        "width": 24,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-27"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 24,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-28"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 29,
+                        "width": 24,
+                        "height": 4,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-29"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "links": [],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "ecostream",
+      "iot",
+      "postgresql"
+    ],
+    "timeSettings": {
+      "timezone": "browser",
+      "from": "now-24h",
+      "to": "now",
+      "autoRefresh": "5s",
+      "autoRefreshIntervals": [
+        "5s",
+        "10s",
+        "30s",
+        "1m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "1d"
+      ],
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "title": "EcoStream | Surveillance environnementale",
+    "variables": [
+      {
+        "kind": "DatasourceVariable",
+        "spec": {
+          "name": "pg_source",
+          "pluginId": "grafana-postgresql-datasource",
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "label": "Source PostgreSQL",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "allowCustomValue": false
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "station",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "label": "Station",
+          "hide": "dontHide",
+          "refresh": "onDashboardLoad",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana-postgresql-datasource",
+            "version": "v0",
+            "datasource": {
+              "name": "${pg_source}"
+            },
+            "spec": {
+              "__legacyStringValue": "SELECT station_id FROM measurements UNION SELECT station_id FROM alerts ORDER BY 1"
+            },
+            "labels": {
+              "grafana.app/export-label": "grafana-postgresql-datasource-1",
+              "grafana.app/export-datasource-name": "${pg_source}"
+            }
+          },
+          "regex": "",
+          "regexApplyTo": "value",
+          "sort": "alphabeticalAsc",
+          "definition": "SELECT station_id FROM measurements UNION SELECT station_id FROM alerts ORDER BY 1",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allowCustomValue": false
+        }
+      }
+    ],
+    "preferences": {
+      "layout": {
+        "kind": "GridLayout",
+        "spec": {
+          "items": []
+        }
+      }
+    }
+  }
+}
