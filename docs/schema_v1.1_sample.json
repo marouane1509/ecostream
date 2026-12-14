@@ -1,0 +1,14 @@
+{
+  "event_id": "49720657-cbde-43ca-89e4-d351e77beecf",
+  "schema_version": "1.1",
+  "station_id": "station01",
+  "timestamp_utc": "2026-12-14T21:56:10Z",
+  "temperature_c": 22.03,
+  "humidity_pct": 46.03,
+  "pressure_hpa": 1014.2,
+  "light_lux": 341.3,
+  "pm25_ugm3": null,
+  "battery_v": 4.147,
+  "rssi_dbm": -55,
+  "source": "simulator"
+}
