@@ -1,0 +1,7 @@
+station_id,field,fit_samples,calibration_samples
+station01,temperature_c,7180,1440
+station01,humidity_pct,7180,1440
+station01,pressure_hpa,7180,1440
+station02,temperature_c,7180,1440
+station02,humidity_pct,7180,1440
+station02,pressure_hpa,7180,1440

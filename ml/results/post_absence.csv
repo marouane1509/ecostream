@@ -1,0 +1,5 @@
+detector,partition,alerts,false_alerts
+statistique,validation,0,0
+isolation_forest,validation,11,11
+statistique,test,0,0
+isolation_forest,test,10,10
