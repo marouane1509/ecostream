@@ -1,10 +1,11 @@
 import json
 import os
-import psycopg
 
-from dotenv import load_dotenv
+import psycopg
 from confluent_kafka import Consumer, KafkaException
+from dotenv import load_dotenv
 from psycopg.types.json import Jsonb
+
 
 def insert_measurement(conn, event):
     """Insère une mesure et indique si une ligne a été ajoutée."""
@@ -37,8 +38,8 @@ def insert_measurement(conn, event):
         )
         return cursor.rowcount == 1
 
-def insert_window_stats(conn, event, window):
 
+def insert_window_stats(conn, event, window):
     with conn.cursor() as cursor:
         cursor.execute(
             """
@@ -61,12 +62,12 @@ def insert_window_stats(conn, event, window):
                 event["timestamp_utc"],
                 window["duration_s"],
                 Jsonb(window),
-            )
+            ),
         )
+
 
 def insert_alert(conn, alert):
     """Insère une alerte en évitant les doublons."""
-
     with conn.cursor() as cursor:
         cursor.execute(
             """
@@ -84,19 +85,17 @@ def insert_alert(conn, alert):
                 alert["station_id"],
                 alert["timestamp_utc"],
                 Jsonb(alert),
-            )
+            ),
         )
-
         return cursor.rowcount == 1
-    
-def main():
 
+
+def main():
     load_dotenv()
 
     topic_clean = os.getenv(
         "KAFKA_TOPIC_CLEAN", "environment.clean"
     )
-
     topic_alerts = os.getenv(
         "KAFKA_TOPIC_ALERTS", "environment.alerts"
     )
@@ -120,12 +119,10 @@ def main():
             user=os.getenv("POSTGRES_USER"),
             password=os.getenv("POSTGRES_PASSWORD"),
         ) as conn:
-
             print("Connexion PostgreSQL réussie")
             print("En écoute :", topic_clean, topic_alerts)
 
             while True:
-
                 msg = consumer.poll(1.0)
 
                 if msg is None:
@@ -134,55 +131,67 @@ def main():
                 if msg.error():
                     raise KafkaException(msg.error())
 
-                event = json.loads(
-                    msg.value().decode("utf-8")
-                )
+                try:
+                    event = json.loads(msg.value().decode("utf-8"))
 
-                # Traitement des mesures nettoyées
-                if msg.topic() == topic_clean:
+                    if msg.topic() == topic_clean:
+                        inserted = insert_measurement(conn, event)
 
-                    inserted = insert_measurement(conn, event)
+                        if inserted:
+                            insert_window_stats(
+                                conn, event, event["window_1min"]
+                            )
+                            insert_window_stats(
+                                conn, event, event["window_5min"]
+                            )
 
-                    if inserted:
-                        insert_window_stats(
-                            conn, event, event["window_1min"]
+                        identifier = event["event_id"]
+                        category = "Mesure"
+
+                    elif msg.topic() == topic_alerts:
+                        inserted = insert_alert(conn, event)
+                        identifier = event["alert_id"]
+                        category = "Alerte"
+
+                    else:
+                        raise ValueError(
+                            f"Topic inattendu : {msg.topic()}"
                         )
-                        insert_window_stats(
-                            conn, event, event["window_5min"]
-                        )
 
-                    identifier = event["event_id"]
-                    category = "Mesure"
-
-                # Traitement des alertes
-                elif msg.topic() == topic_alerts:
-
-                    inserted = insert_alert(conn, event)
-
-                    identifier = event["alert_id"]
-                    category = "Alerte"
+                except (
+                    UnicodeDecodeError,
+                    json.JSONDecodeError,
+                    KeyError,
+                    TypeError,
+                    ValueError,
+                    psycopg.DataError,
+                    psycopg.IntegrityError,
+                ) as exc:
+                    conn.rollback()
+                    print(
+                        f"Message invalide ignoré "
+                        f"({msg.topic()}, offset {msg.offset()}) : {exc}"
+                    )
+                    inserted = None
 
                 else:
-                    raise ValueError(
-                        f"Topic inattendu : {msg.topic()}"
-                    )
+                    # La mesure et ses fenêtres sont validées ensemble.
+                    conn.commit()
 
-                # Validation PostgreSQL
-                conn.commit()
-
-                # Validation de l'offset Kafka
+                # Confirmer aussi un message invalide évite de le relire
+                # indéfiniment au prochain démarrage.
                 offsets = consumer.commit(
                     message=msg,
-                    asynchronous=False
+                    asynchronous=False,
                 )
 
                 for offset in offsets or []:
                     if offset.error:
                         raise KafkaException(offset.error)
 
-                if inserted:
+                if inserted is True:
                     print(category, "insérée :", identifier)
-                else:
+                elif inserted is False:
                     print("Doublon ignoré :", identifier)
 
     except KeyboardInterrupt:
@@ -194,4 +203,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
