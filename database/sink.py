@@ -90,6 +90,30 @@ def insert_alert(conn, alert):
         return cursor.rowcount == 1
 
 
+def insert_reject(conn, reject):
+    """Insère un message rejeté par R4 en évitant les doublons (reject_id = topic:partition:offset)."""
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO rejects (
+                reject_id,
+                code,
+                station_id,
+                rejected_ts_utc
+            )
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (reject_id) DO NOTHING
+            """,
+            (
+                reject["reject_id"],
+                reject["code"],
+                reject["station_id"],
+                reject["rejected_ts_utc"],
+            ),
+        )
+        return cursor.rowcount == 1
+
+
 def main():
     load_dotenv()
 
@@ -98,6 +122,9 @@ def main():
     )
     topic_alerts = os.getenv(
         "KAFKA_TOPIC_ALERTS", "environment.alerts"
+    )
+    topic_rejects = os.getenv(
+        "KAFKA_TOPIC_REJECTS", "environment.rejects"
     )
 
     consumer = Consumer({
@@ -109,7 +136,7 @@ def main():
         "enable.auto.commit": False,
     })
 
-    consumer.subscribe([topic_clean, topic_alerts])
+    consumer.subscribe([topic_clean, topic_alerts, topic_rejects])
 
     try:
         with psycopg.connect(
@@ -120,7 +147,7 @@ def main():
             password=os.getenv("POSTGRES_PASSWORD"),
         ) as conn:
             print("Connexion PostgreSQL réussie")
-            print("En écoute :", topic_clean, topic_alerts)
+            print("En écoute :", topic_clean, topic_alerts, topic_rejects)
 
             while True:
                 msg = consumer.poll(1.0)
@@ -152,6 +179,11 @@ def main():
                         inserted = insert_alert(conn, event)
                         identifier = event["alert_id"]
                         category = "Alerte"
+
+                    elif msg.topic() == topic_rejects:
+                        inserted = insert_reject(conn, event)
+                        identifier = event["reject_id"]
+                        category = "Rejet"
 
                     else:
                         raise ValueError(

@@ -1,5 +1,5 @@
 # =====================================================================
-#  Cree les 3 topics EcoStream (version Windows PowerShell).
+#  Cree les 4 topics EcoStream (version Windows PowerShell).
 #  Relancable sans risque (--if-not-exists).
 #  Usage (depuis la racine du depot, Kafka demarre) :
 #    powershell -ExecutionPolicy Bypass -File infra\create_topics.ps1
@@ -10,7 +10,7 @@ $Container   = if ($env:KAFKA_CONTAINER)  { $env:KAFKA_CONTAINER }  else { "ecos
 $Partitions  = if ($env:KAFKA_PARTITIONS) { $env:KAFKA_PARTITIONS } else { "2" }
 $Bootstrap   = "localhost:9092"
 $Replication = "1"
-$Topics      = @("environment.raw", "environment.clean", "environment.alerts")
+$Topics      = @("environment.raw", "environment.clean", "environment.alerts", "environment.rejects")
 $KBin        = "/opt/kafka/bin"
 
 $running = docker ps --format "{{.Names}}" | Where-Object { $_ -eq $Container }

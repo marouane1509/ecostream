@@ -69,3 +69,15 @@ CREATE TABLE IF NOT EXISTS daily_quality_report (
 );
 
                                                                 
+
+-- Messages rejetés par le consommateur R4 (topic environment.rejects) :
+-- sert à compter les rejets et les doublons du bilan qualité quotidien
+CREATE TABLE IF NOT EXISTS rejects (
+    reject_id        TEXT        PRIMARY KEY,
+    code             TEXT        NOT NULL,
+    station_id       TEXT,
+    rejected_ts_utc  TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_rejects_rejected_ts
+    ON rejects (rejected_ts_utc);

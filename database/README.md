@@ -18,6 +18,8 @@ traitées par le consommateur Kafka R4.
 - measurements : mesures environnementales.
 - window_stats : statistiques glissantes sur 1 et 5 minutes.
 - alerts : alertes et anomalies.
+- rejects : messages rejetés par le consommateur R4 (topic environment.rejects),
+  utilisés pour compter les rejets et les doublons du jour.
 - daily_station_stats : agrégations quotidiennes.
 - daily_quality_report : bilan qualité quotidien.
 
@@ -43,5 +45,7 @@ permettent d'éviter la réinsertion des mesures.
 
 ## Limites
 
-Les compteurs historiques des rejets et doublons
-restent à intégrer avec R4.
+Les compteurs de rejets et de doublons viennent de la table rejects
+(remplie à partir de environment.rejects). Un doublon arrivé après un
+redémarrage du consommateur n'y figure pas : il est absorbé par la clé
+primaire event_id de measurements.

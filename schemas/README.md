@@ -163,3 +163,23 @@ Schéma : `alert_v1.schema.json`. Une alerte est un **signal algorithmique**, pa
 
 - Une absence de données (station muette) n'est **pas** une alerte en v1 : elle est suivie par l'indicateur de
   fraîcheur du tableau de bord.
+
+## 12. Message de sortie `environment.rejects` (messages rejetés)
+
+Produit par le consommateur temps réel pour **chaque message de `environment.raw` rejeté** (codes de la section 8,
+`doublon` compris). Topic Kafka `environment.rejects`, clé = `station_id` lu dans la clé Kafka (vide si absente).
+Sert au stockage pour compter, par jour, les rejets et les doublons (`daily_quality_report`).
+
+| Champ | Type | Règle |
+|---|---|---|
+| `schema_version` | texte | Toujours `"1.1"` |
+| `reject_id` | texte | `topic:partition:offset` du message brut (ex. `environment.raw:0:42`) : le même message rejeté deux fois (redémarrage, rejeu) garde le même identifiant, donc pas de doublon en base |
+| `code` | texte | Code de rejet de la section 8 |
+| `station_id` | texte ou `null` | Clé Kafka du message brut ; `null` si absente |
+| `raw_topic`, `raw_partition`, `raw_offset` | texte, entier, entier | Où retrouver le message brut dans Kafka |
+| `rejected_ts_utc` | texte ISO 8601 UTC | Moment du rejet |
+
+- Le contenu du message brut n'est pas recopié (il peut être illisible) : on le relit dans `environment.raw`
+  avec `raw_partition` et `raw_offset`.
+- Après un redémarrage, la mémoire des doublons du consommateur repart de zéro : un doublon dont l'original est
+  arrivé avant le redémarrage n'est pas compté ici, il est absorbé par la clé primaire `event_id` en base.

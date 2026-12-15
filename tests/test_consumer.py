@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from streaming.consumer import lire_entete, traiter_message
+from streaming.consumer import lire_entete, message_rejet, traiter_message
 from streaming.pipeline import Pipeline
 
 EXEMPLE = json.loads((Path(__file__).resolve().parent.parent / "schemas" / "example_measurement_v1.json")
@@ -17,10 +17,20 @@ EXEMPLE = json.loads((Path(__file__).resolve().parent.parent / "schemas" / "exam
 
 
 class FauxMessage:
-    """Imite un message confluent_kafka : value(), key(), headers()."""
+    """Imite un message confluent_kafka : value(), key(), headers(), topic(), partition(), offset()."""
 
-    def __init__(self, valeur, cle, entetes=None):
+    def __init__(self, valeur, cle, entetes=None, partition=0, offset=0):
         self._valeur, self._cle, self._entetes = valeur, cle, entetes
+        self._partition, self._offset = partition, offset
+
+    def topic(self):
+        return "environment.raw"
+
+    def partition(self):
+        return self._partition
+
+    def offset(self):
+        return self._offset
 
     def value(self):
         return self._valeur
@@ -84,6 +94,42 @@ class TestConsumer(unittest.TestCase):
         self.assertEqual(lire_entete([("a", b"1"), ("ingestion_ts_utc", b"x")], "ingestion_ts_utc"), "x")
         self.assertIsNone(lire_entete(None, "ingestion_ts_utc"))
         self.assertIsNone(lire_entete([("ingestion_ts_utc", None)], "ingestion_ts_utc"))
+
+    # ---------- message publié dans environment.rejects (contrat, section 12) ----------
+    def test_message_rejet(self):
+        brut = FauxMessage(b"\xff pas du json", b"station01", partition=1, offset=42)
+        _, _, code = traiter_message(self.pipeline, brut)
+        cle, valeur = message_rejet(brut, code, maintenant=datetime(2026, 12, 15, 17, 0, tzinfo=timezone.utc))
+        self.assertEqual(cle, b"station01")
+        self.assertEqual(json.loads(valeur), {
+            "schema_version": "1.1",
+            "reject_id": "environment.raw:1:42",
+            "code": "json_invalide",
+            "station_id": "station01",
+            "raw_topic": "environment.raw",
+            "raw_partition": 1,
+            "raw_offset": 42,
+            "rejected_ts_utc": "2026-12-15T17:00:00.000Z",
+        })
+
+    def test_message_rejet_meme_id_au_rejeu(self):
+        # Même message brut (même partition et offset) rejeté deux fois -> même reject_id -> une seule ligne en base.
+        brut = FauxMessage(b"{}", b"station01", partition=0, offset=7)
+        premier = json.loads(message_rejet(brut, "schema_invalide")[1])
+        second = json.loads(message_rejet(brut, "schema_invalide")[1])
+        self.assertEqual(premier["reject_id"], second["reject_id"])
+
+    def test_message_rejet_cle_absente(self):
+        cle, valeur = message_rejet(FauxMessage(b"{}", None), "station_incoherente")
+        self.assertEqual(cle, b"")
+        self.assertIsNone(json.loads(valeur)["station_id"])
+
+    def test_message_rejet_doublon(self):
+        mesure = message_du_moment()
+        self.envoyer(mesure)
+        brut = FauxMessage(json.dumps(mesure).encode(), b"station01", offset=1)
+        _, _, code = traiter_message(self.pipeline, brut)
+        self.assertEqual(json.loads(message_rejet(brut, code)[1])["code"], "doublon")
 
 
 if __name__ == "__main__":

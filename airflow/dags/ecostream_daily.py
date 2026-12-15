@@ -126,6 +126,20 @@ def ecostream_daily():
 
                 missing_rate = 100 * missing / expected_total
 
+        # Rejets et doublons du jour, publiés par le consommateur R4
+        # dans environment.rejects et enregistrés par le sink (table rejects).
+        duplicate_count, rejected_count = hook.get_first(
+            """
+            SELECT
+                COUNT(*) FILTER (WHERE code = 'doublon'),
+                COUNT(*) FILTER (WHERE code <> 'doublon')
+            FROM rejects
+            WHERE rejected_ts_utc >= %s
+              AND rejected_ts_utc < %s;
+            """,
+            parameters=(start, end)
+        )
+
         hook.run(
             """
             INSERT INTO daily_quality_report (
@@ -135,7 +149,7 @@ def ecostream_daily():
                 rejected_count,
                 freshness_seconds
             )
-            VALUES (%s, %s, NULL, NULL, %s)
+            VALUES (%s, %s, %s, %s, %s)
 
             ON CONFLICT (report_date)
             DO UPDATE SET
@@ -143,12 +157,18 @@ def ecostream_daily():
                     EXCLUDED.missing_rate_pct,
                     daily_quality_report.missing_rate_pct
                 ),
+                duplicate_count =
+                    EXCLUDED.duplicate_count,
+                rejected_count =
+                    EXCLUDED.rejected_count,
                 freshness_seconds =
                     EXCLUDED.freshness_seconds;
             """,
             parameters=(
                 day,
                 missing_rate,
+                duplicate_count,
+                rejected_count,
                 max(float(freshness), 0)
                 if freshness is not None else None
             )
@@ -157,6 +177,7 @@ def ecostream_daily():
         print(f"Date traitee : {day}")
         print(f"Nombre de mesures : {total}")
         print(f"Taux de donnees manquantes : {missing_rate}")
+        print(f"Doublons : {duplicate_count}, rejets : {rejected_count}")
         print(f"Fraicheur : {freshness} secondes")
 
 

@@ -1,24 +1,28 @@
-"""Consommateur permanent EcoStream (M5) : environment.raw -> environment.clean (+ environment.alerts).
+"""Consommateur permanent EcoStream (M5) : environment.raw -> environment.clean (+ environment.alerts, environment.rejects).
 
 Pour chaque message de environment.raw, appelle Pipeline.traiter() (validation, doublons,
 fenêtres 1 min / 5 min, qualité : voir pipeline.py), puis :
   - message accepté -> publié dans environment.clean (clé = station_id) ;
-  - message rejeté  -> une ligne dans le journal avec son code (contrat, section 8) ;
+  - message rejeté  -> une ligne dans le journal avec son code (contrat, section 8), et un message
+                       dans environment.rejects (contrat, section 12) : le stockage en tire les compteurs
+                       quotidiens de rejets et de doublons ;
   - chaque message accepté passe aussi dans le détecteur d'anomalies de R5 (voir alertes.py) :
     s'il signale une anomalie, l'alerte est publiée dans environment.alerts (clé = station_id).
 Toutes les 60 s, le journal affiche le bilan : reçus, acceptés, rejetés par code (M4).
 
 Garantie « au moins une fois » : les offsets de environment.raw ne sont validés (commit) qu'après
-la confirmation par Kafka de tous les messages déjà publiés dans environment.clean et environment.alerts. Si le programme
-s'arrête brutalement, les derniers messages sont retraités au redémarrage : clean peut donc contenir
-quelques doublons, que le stockage ignore grâce aux clés primaires event_id et alert_id.
+la confirmation par Kafka de tous les messages déjà publiés dans environment.clean, environment.alerts et
+environment.rejects. Si le programme s'arrête brutalement, les derniers messages sont retraités au redémarrage :
+ces topics peuvent donc contenir quelques doublons, que le stockage ignore grâce aux clés primaires
+event_id, alert_id et reject_id.
 
 Lancer depuis le dossier ecostream (Kafka démarré, topics créés) :
     python -m streaming.consumer
 Arrêter : Ctrl + C (le programme valide ses offsets et affiche son bilan avant de s'arrêter).
 
 Réglages par variables d'environnement (valeurs par défaut = celles de .env.example) :
-    KAFKA_BOOTSTRAP, KAFKA_TOPIC_RAW, KAFKA_TOPIC_CLEAN, KAFKA_TOPIC_ALERTS, KAFKA_GROUP_QUALITE
+    KAFKA_BOOTSTRAP, KAFKA_TOPIC_RAW, KAFKA_TOPIC_CLEAN, KAFKA_TOPIC_ALERTS, KAFKA_TOPIC_REJECTS,
+    KAFKA_GROUP_QUALITE
 """
 
 import json
@@ -26,6 +30,7 @@ import logging
 import os
 import signal
 import time
+from datetime import datetime, timezone
 
 from streaming.pipeline import Pipeline
 
@@ -33,6 +38,7 @@ BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
 TOPIC_RAW = os.environ.get("KAFKA_TOPIC_RAW", "environment.raw")
 TOPIC_CLEAN = os.environ.get("KAFKA_TOPIC_CLEAN", "environment.clean")
 TOPIC_ALERTES = os.environ.get("KAFKA_TOPIC_ALERTS", "environment.alerts")
+TOPIC_REJETS = os.environ.get("KAFKA_TOPIC_REJECTS", "environment.rejects")
 # Nom du groupe de consommateurs : Kafka retient où ce groupe en est dans environment.raw.
 # Pour tout retraiter depuis le début : arrêter le consommateur, puis infra/reset_offsets.sh (rejeu).
 GROUPE = os.environ.get("KAFKA_GROUP_QUALITE", "ecostream-qualite")
@@ -78,6 +84,29 @@ def traiter_message(pipeline, message):
     return cle, valeur, None
 
 
+def message_rejet(message, code, maintenant=None):
+    """Message à publier dans environment.rejects pour un message de environment.raw rejeté (contrat, section 12).
+
+    Renvoie (clé, valeur) en octets. reject_id = topic:partition:offset du message brut : le même message
+    rejeté deux fois (redémarrage, rejeu) garde le même identifiant, donc une seule ligne en base.
+    Le contenu brut n'est pas recopié (il peut être illisible) : on le retrouve dans environment.raw par son offset.
+    """
+    if maintenant is None:
+        maintenant = datetime.now(timezone.utc)
+    station = en_texte(message.key()) or None
+    rejet = {
+        "schema_version": "1.1",
+        "reject_id": f"{message.topic()}:{message.partition()}:{message.offset()}",
+        "code": code,
+        "station_id": station,
+        "raw_topic": message.topic(),
+        "raw_partition": message.partition(),
+        "raw_offset": message.offset(),
+        "rejected_ts_utc": maintenant.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
+    }
+    return (station or "").encode("utf-8"), json.dumps(rejet, ensure_ascii=False).encode("utf-8")
+
+
 def chercher_alerte(alertes, valeur):
     """Passe un message clean (octets) au détecteur. Renvoie (clé, valeur) de l'alerte à publier
     dans environment.alerts, ou None. Le détecteur reçoit sa propre copie du message."""
@@ -111,7 +140,7 @@ def valider_progression(producer, consumer, echecs):
     restants = producer.flush(10)
     if restants or echecs:
         raise RuntimeError(f"{restants} message(s) non confirmé(s) et {len(echecs)} échec(s) "
-                           f"d'envoi vers {TOPIC_CLEAN} / {TOPIC_ALERTES} (dernier : {echecs[-1] if echecs else '-'}) ; "
+                           f"d'envoi vers {TOPIC_CLEAN} / {TOPIC_ALERTES} / {TOPIC_REJETS} (dernier : {echecs[-1] if echecs else '-'}) ; "
                            "offsets non validés")
     consumer.commit(asynchronous=False)
 
@@ -148,8 +177,8 @@ def main():
     non_valides = 0  # messages lus depuis la dernière validation des offsets
     dernier_commit = dernier_bilan = time.monotonic()
     consumer.subscribe([TOPIC_RAW])
-    journal.info("démarrage : %s -> %s + %s, groupe %s, Kafka %s",
-                 TOPIC_RAW, TOPIC_CLEAN, TOPIC_ALERTES, GROUPE, BOOTSTRAP)
+    journal.info("démarrage : %s -> %s + %s + %s, groupe %s, Kafka %s",
+                 TOPIC_RAW, TOPIC_CLEAN, TOPIC_ALERTES, TOPIC_REJETS, GROUPE, BOOTSTRAP)
 
     try:
         while not arret["demande"]:
@@ -167,6 +196,9 @@ def main():
                 else:
                     journal.info("rejet %s : partition %d, offset %d",
                                  code, message.partition(), message.offset())
+                    cle_rejet, valeur_rejet = message_rejet(message, code)
+                    producer.produce(TOPIC_REJETS, key=cle_rejet, value=valeur_rejet,
+                                     on_delivery=accuse_reception)
                 non_valides += 1
             producer.poll(0)  # traite les accusés de réception de Kafka
 
