@@ -1,0 +1,10 @@
+{
+  "topic": "environment.clean",
+  "initial_end_offsets": {
+    "0": 0,
+    "1": 0
+  },
+  "observation_window_seconds": 14,
+  "new_records": 0,
+  "dashboard_latency_measured": false
+}

@@ -1,0 +1,12 @@
+{
+  "event_id": "9508ce1d-e05e-477e-a37f-70fe23aac90c",
+  "schema_version": "1.1",
+  "station_id": "station01",
+  "timestamp_utc": "2026-12-15T16:20:44Z",
+  "temperature_c": null,
+  "humidity_pct": 11.27,
+  "pressure_hpa": null,
+  "pm25_ugm3": null,
+  "source": "synthetic",
+  "quality_flag": "ok"
+}

@@ -1,0 +1,7 @@
+{
+  "journal_entries": 1282,
+  "delivery_success": 642,
+  "delivery_failure": 0,
+  "buffer_full": 0,
+  "mqtt_disconnect": 0
+}
