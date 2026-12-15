@@ -1,22 +1,24 @@
-"""Consommateur permanent EcoStream (M5) : environment.raw -> environment.clean.
+"""Consommateur permanent EcoStream (M5) : environment.raw -> environment.clean (+ environment.alerts).
 
 Pour chaque message de environment.raw, appelle Pipeline.traiter() (validation, doublons,
 fenêtres 1 min / 5 min, qualité : voir pipeline.py), puis :
   - message accepté -> publié dans environment.clean (clé = station_id) ;
-  - message rejeté  -> une ligne dans le journal avec son code (contrat, section 8).
+  - message rejeté  -> une ligne dans le journal avec son code (contrat, section 8) ;
+  - chaque message accepté passe aussi dans le détecteur d'anomalies de R5 (voir alertes.py) :
+    s'il signale une anomalie, l'alerte est publiée dans environment.alerts (clé = station_id).
 Toutes les 60 s, le journal affiche le bilan : reçus, acceptés, rejetés par code (M4).
 
 Garantie « au moins une fois » : les offsets de environment.raw ne sont validés (commit) qu'après
-la confirmation par Kafka de tous les messages déjà publiés dans environment.clean. Si le programme
+la confirmation par Kafka de tous les messages déjà publiés dans environment.clean et environment.alerts. Si le programme
 s'arrête brutalement, les derniers messages sont retraités au redémarrage : clean peut donc contenir
-quelques doublons, que le stockage ignore grâce à la clé primaire event_id.
+quelques doublons, que le stockage ignore grâce aux clés primaires event_id et alert_id.
 
 Lancer depuis le dossier ecostream (Kafka démarré, topics créés) :
     python -m streaming.consumer
 Arrêter : Ctrl + C (le programme valide ses offsets et affiche son bilan avant de s'arrêter).
 
 Réglages par variables d'environnement (valeurs par défaut = celles de .env.example) :
-    KAFKA_BOOTSTRAP, KAFKA_TOPIC_RAW, KAFKA_TOPIC_CLEAN, KAFKA_GROUP_QUALITE
+    KAFKA_BOOTSTRAP, KAFKA_TOPIC_RAW, KAFKA_TOPIC_CLEAN, KAFKA_TOPIC_ALERTS, KAFKA_GROUP_QUALITE
 """
 
 import json
@@ -30,6 +32,7 @@ from streaming.pipeline import Pipeline
 BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
 TOPIC_RAW = os.environ.get("KAFKA_TOPIC_RAW", "environment.raw")
 TOPIC_CLEAN = os.environ.get("KAFKA_TOPIC_CLEAN", "environment.clean")
+TOPIC_ALERTES = os.environ.get("KAFKA_TOPIC_ALERTS", "environment.alerts")
 # Nom du groupe de consommateurs : Kafka retient où ce groupe en est dans environment.raw.
 # Pour tout retraiter depuis le début : arrêter le consommateur, puis infra/reset_offsets.sh (rejeu).
 GROUPE = os.environ.get("KAFKA_GROUP_QUALITE", "ecostream-qualite")
@@ -75,6 +78,15 @@ def traiter_message(pipeline, message):
     return cle, valeur, None
 
 
+def chercher_alerte(alertes, valeur):
+    """Passe un message clean (octets) au détecteur. Renvoie (clé, valeur) de l'alerte à publier
+    dans environment.alerts, ou None. Le détecteur reçoit sa propre copie du message."""
+    alerte = alertes.traiter(json.loads(valeur))
+    if alerte is None:
+        return None
+    return alerte["station_id"].encode("utf-8"), json.dumps(alerte, ensure_ascii=False).encode("utf-8")
+
+
 def valider_progression(producer, consumer, echecs):
     """Au moins une fois : d'abord attendre la confirmation des messages clean, ensuite seulement
     valider les offsets de raw. En cas d'échec, on lève une erreur SANS valider : au redémarrage,
@@ -82,7 +94,7 @@ def valider_progression(producer, consumer, echecs):
     restants = producer.flush(10)
     if restants or echecs:
         raise RuntimeError(f"{restants} message(s) non confirmé(s) et {len(echecs)} échec(s) "
-                           f"d'envoi vers {TOPIC_CLEAN} (dernier : {echecs[-1] if echecs else '-'}) ; "
+                           f"d'envoi vers {TOPIC_CLEAN} / {TOPIC_ALERTES} (dernier : {echecs[-1] if echecs else '-'}) ; "
                            "offsets non validés")
     consumer.commit(asynchronous=False)
 
@@ -90,6 +102,12 @@ def valider_progression(producer, consumer, echecs):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     from confluent_kafka import Consumer, Producer  # importé ici : les tests sans Kafka n'en ont pas besoin
+    from ml import detection  # détecteur de R5 (ml/detection.py), chargé une seule fois au démarrage
+    from streaming.alertes import Alertes
+
+    if detection.DEFAULT_K is None:
+        journal.warning("ml/results/configuration.json introuvable : aucune alerte ne sera produite")
+    alertes = Alertes(detection.detecter)
 
     consumer = Consumer({
         "bootstrap.servers": BOOTSTRAP,
@@ -117,7 +135,8 @@ def main():
     non_valides = 0  # messages lus depuis la dernière validation des offsets
     dernier_commit = dernier_bilan = time.monotonic()
     consumer.subscribe([TOPIC_RAW])
-    journal.info("démarrage : %s -> %s, groupe %s, Kafka %s", TOPIC_RAW, TOPIC_CLEAN, GROUPE, BOOTSTRAP)
+    journal.info("démarrage : %s -> %s + %s, groupe %s, Kafka %s",
+                 TOPIC_RAW, TOPIC_CLEAN, TOPIC_ALERTES, GROUPE, BOOTSTRAP)
 
     try:
         while not arret["demande"]:
@@ -128,6 +147,10 @@ def main():
                 cle, valeur, code = traiter_message(pipeline, message)
                 if code is None:
                     producer.produce(TOPIC_CLEAN, key=cle, value=valeur, on_delivery=accuse_reception)
+                    alerte = chercher_alerte(alertes, valeur)
+                    if alerte is not None:
+                        producer.produce(TOPIC_ALERTES, key=alerte[0], value=alerte[1],
+                                         on_delivery=accuse_reception)
                 else:
                     journal.info("rejet %s : partition %d, offset %d",
                                  code, message.partition(), message.offset())
@@ -139,14 +162,14 @@ def main():
                 valider_progression(producer, consumer, echecs)
                 non_valides, dernier_commit = 0, maintenant
             if maintenant - dernier_bilan >= PERIODE_BILAN_S:
-                journal.info("bilan : %s", pipeline.resume())
+                journal.info("bilan : %s, %s", pipeline.resume(), alertes.compteurs)
                 dernier_bilan = maintenant
 
         if non_valides:
             valider_progression(producer, consumer, echecs)
     finally:
         consumer.close()
-        journal.info("arrêt, bilan : %s", pipeline.resume())
+        journal.info("arrêt, bilan : %s, %s", pipeline.resume(), alertes.compteurs)
 
 
 if __name__ == "__main__":
