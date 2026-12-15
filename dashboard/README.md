@@ -120,6 +120,6 @@ Rafraîchissement automatique toutes les 5 secondes.
 Les données variables doivent être validées avec les capteurs réels
 ou le simulateur R1.
 
-Le calcul du taux de mesures attendues mais non reçues nécessite
-la fréquence d’envoi prévue et la liste des stations attendues.
-Ces paramètres restent à définir avec l’équipe.
+Le taux de données manquantes est calculé chaque jour par le DAG Airflow
+(cadence de 3 s du contrat, voir `airflow/README.md`) et affiché dans le
+rapport qualité quotidien.

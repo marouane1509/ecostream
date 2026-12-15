@@ -22,6 +22,7 @@ traitées par le consommateur Kafka R4.
   utilisés pour compter les rejets et les doublons du jour.
 - daily_station_stats : agrégations quotidiennes.
 - daily_quality_report : bilan qualité quotidien.
+- daily_model_evaluation : évaluation quotidienne du modèle (DAG Airflow).
 
 ## Lancement
 
