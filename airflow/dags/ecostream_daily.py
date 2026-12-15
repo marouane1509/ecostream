@@ -1,16 +1,26 @@
 import json
+import os
+import sys
+import tempfile
 import pendulum
 
 from pathlib import Path
 from datetime import date, timedelta
 
 from airflow.sdk import dag, task, get_current_context
-from airflow.exceptions import AirflowSkipException
 from airflow.timetables.interval import CronDataIntervalTimetable
 from airflow.providers.postgres.hooks.postgres import PostgresHook
 
 
 CONN_ID = "ecostream_postgres"
+
+# Cadence d'envoi prévue par le contrat : une mesure toutes les 3 s par grandeur et par station.
+# Modifiable pour un lancement : conf {"cadence_s": 5}.
+CADENCE_S = 3
+
+# Dépôt EcoStream monté en lecture seule dans le conteneur Airflow (voir airflow/docker-compose.yml) :
+# donne accès à ml/ (évaluation de R5) et au jeu synthétique étiqueté de datasets/.
+ECOSTREAM_ROOT = Path(os.environ.get("ECOSTREAM_ROOT", "/opt/ecostream"))
 
 
 def get_hook():
@@ -98,33 +108,47 @@ def ecostream_daily():
         total, freshness = result
 
         conf = get_current_context()["dag_run"].conf or {}
+        cadence = float(conf.get("cadence_s", CADENCE_S))
 
-        expected = conf.get("expected_counts", {})
-        missing_rate = None
-
-        if expected:
-
-            counts = dict(hook.get_records(
-                """
-                SELECT station_id, COUNT(*)
+        # Taux de données manquantes, calculé sans réglage manuel :
+        # pour chaque station et chaque grandeur qu'elle a envoyée ce jour-là,
+        # valeurs attendues = durée entre sa première et sa dernière mesure / cadence + 1,
+        # valeurs reçues = mesures non nulles de cette grandeur.
+        # (station01 = 3 ESP32 qui envoient chacun une grandeur : on compte donc par grandeur.)
+        missing, expected = hook.get_first(
+            """
+            WITH par_station AS (
+                SELECT
+                    station_id,
+                    EXTRACT(EPOCH FROM MAX(timestamp_utc) - MIN(timestamp_utc)) AS duree_s,
+                    COUNT(temperature_c) AS n_temperature,
+                    COUNT(humidity_pct)  AS n_humidite,
+                    COUNT(pressure_hpa)  AS n_pression,
+                    COUNT(pm25_ugm3)     AS n_pm25
                 FROM measurements
                 WHERE timestamp_utc >= %s
                   AND timestamp_utc < %s
-                GROUP BY station_id;
-                """,
-                parameters=(start, end)
-            ))
+                GROUP BY station_id
+            ),
+            par_grandeur AS (
+                SELECT ROUND(duree_s / %s) + 1 AS attendues, recues
+                FROM par_station,
+                     LATERAL (VALUES (n_temperature), (n_humidite),
+                                     (n_pression), (n_pm25)) AS v(recues)
+                WHERE recues > 0
+            )
+            SELECT
+                COALESCE(SUM(GREATEST(attendues - recues, 0)), 0),
+                COALESCE(SUM(attendues), 0)
+            FROM par_grandeur;
+            """,
+            parameters=(start, end, cadence)
+        )
 
-            expected_total = sum(expected.values())
-
-            if expected_total > 0:
-
-                missing = sum(
-                    max(n - counts.get(station, 0), 0)
-                    for station, n in expected.items()
-                )
-
-                missing_rate = 100 * missing / expected_total
+        missing_rate = (
+            100 * float(missing) / float(expected)
+            if expected else None
+        )
 
         # Rejets et doublons du jour, publiés par le consommateur R4
         # dans environment.rejects et enregistrés par le sink (table rejects).
@@ -281,11 +305,95 @@ def ecostream_daily():
     @task
     def evaluation_modele():
 
-        # Integration du script de Mathilde apres fusion R5
+        # 1) Qualité du modèle : l'évaluation de R5 (ml/evaluate.py) est rejouée
+        #    sur le jeu synthétique étiqueté (précision, rappel, F1 sur la partition test).
+        # 2) Activité du jour : nombre d'alertes publiées par détecteur.
 
-        raise AirflowSkipException(
-            "Modele IA R5 non disponible dans la branche actuelle."
-        )
+        day, start, end = get_period()
+        hook = get_hook()
+
+        if not (ECOSTREAM_ROOT / "ml" / "evaluate.py").is_file():
+            raise FileNotFoundError(
+                f"ml/evaluate.py introuvable dans {ECOSTREAM_ROOT} : "
+                "vérifier le volume du dépôt dans airflow/docker-compose.yml"
+            )
+
+        # Ajouté en fin de chemin : le dossier airflow/ du dépôt ne doit pas masquer le paquet Airflow.
+        if str(ECOSTREAM_ROOT) not in sys.path:
+            sys.path.append(str(ECOSTREAM_ROOT))
+
+        from ml import evaluate
+
+        with tempfile.TemporaryDirectory() as dossier:
+            comparaison = evaluate.run(
+                ECOSTREAM_ROOT / "datasets" / "measurements_labeled.csv",
+                ECOSTREAM_ROOT / "datasets" / "ground_truth.csv",
+                Path(dossier) / "resultats",
+                figures=False,
+            )
+
+        lignes = [r for r in comparaison if r["partition"] == "test"]
+
+        alertes = dict(hook.get_records(
+            """
+            SELECT details->>'detector', COUNT(*)
+            FROM alerts
+            WHERE timestamp_utc >= %s
+              AND timestamp_utc < %s
+            GROUP BY 1;
+            """,
+            parameters=(start, end)
+        ))
+
+        conn = hook.get_conn()
+
+        try:
+
+            with conn.cursor() as cursor:
+
+                # Relancer le DAG pour le même jour remplace ses lignes (idempotence).
+                cursor.execute(
+                    """
+                    DELETE FROM daily_model_evaluation
+                    WHERE report_date = %s;
+                    """,
+                    (day,)
+                )
+
+                for r in lignes:
+                    cursor.execute(
+                        """
+                        INSERT INTO daily_model_evaluation (
+                            report_date, detector, unit,
+                            precision, recall, f1,
+                            tp, fp, fn,
+                            alerts_count
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+                        """,
+                        (
+                            day, r["detector"], r["unit"],
+                            r["precision"], r["recall"], r["f1"],
+                            r["tp"], r["fp"], r["fn"],
+                            alertes.get(r["detector"], 0),
+                        )
+                    )
+
+            conn.commit()
+
+        except Exception:
+            conn.rollback()
+            raise
+
+        finally:
+            conn.close()
+
+        for r in lignes:
+            print(
+                f"{r['detector']} ({r['unit']}) : "
+                f"precision={r['precision']}, rappel={r['recall']}, "
+                f"F1={r['f1']}, alertes du jour={alertes.get(r['detector'], 0)}"
+            )
 
 
     # ==========================================
@@ -317,6 +425,16 @@ def ecostream_daily():
             parameters=(day,)
         )
 
+        evaluation = hook.get_records(
+            """
+            SELECT row_to_json(e)
+            FROM daily_model_evaluation e
+            WHERE report_date = %s
+            ORDER BY detector, unit;
+            """,
+            parameters=(day,)
+        )
+
         report = {
             "project": "EcoStream",
             "report_date": str(day),
@@ -327,8 +445,9 @@ def ecostream_daily():
 
             "quality": quality[0] if quality else None,
 
-            "model_evaluation":
-                "Non disponible - R5 en attente"
+            "model_evaluation": [
+                row[0] for row in evaluation
+            ]
         }
 
         folder = Path("/opt/airflow/reports")

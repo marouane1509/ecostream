@@ -81,3 +81,20 @@ CREATE TABLE IF NOT EXISTS rejects (
 
 CREATE INDEX IF NOT EXISTS idx_rejects_rejected_ts
     ON rejects (rejected_ts_utc);
+
+-- Évaluation quotidienne du modèle (DAG Airflow, tâche evaluation_modele) :
+-- métriques de R5 rejouées sur le jeu étiqueté (partition test) + alertes du jour
+CREATE TABLE IF NOT EXISTS daily_model_evaluation (
+    report_date   DATE             NOT NULL,
+    detector      TEXT             NOT NULL,
+    unit          TEXT             NOT NULL,
+    precision     DOUBLE PRECISION,
+    recall        DOUBLE PRECISION,
+    f1            DOUBLE PRECISION,
+    tp            BIGINT,
+    fp            BIGINT,
+    fn            BIGINT,
+    alerts_count  BIGINT           NOT NULL DEFAULT 0 CHECK (alerts_count >= 0),
+
+    PRIMARY KEY (report_date, detector, unit)
+);

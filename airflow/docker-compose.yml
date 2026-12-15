@@ -6,6 +6,9 @@ services:
 
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Dépôt monté ci-dessous : la tâche evaluation_modele y lit ml/ et datasets/.
+      # numpy, scikit-learn et joblib sont déjà dans l'image Airflow 3.1.0 (rien à installer).
+      ECOSTREAM_ROOT: /opt/ecostream
 
     ports:
       - "127.0.0.1:8085:8080"
@@ -13,6 +16,7 @@ services:
     volumes:
       - airflow_data:/opt/airflow
       - ./dags:/opt/airflow/dags
+      - ..:/opt/ecostream:ro
 
     networks:
       - ecostream
