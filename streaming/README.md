@@ -2,13 +2,15 @@
 
 Ce dossier contient le consommateur permanent du projet. Il lit chaque mesure brute de `environment.raw`,
 la contrôle, écarte les doublons, calcule des statistiques glissantes par station et publie le résultat
-dans `environment.clean`.
+dans `environment.clean`. Chaque mesure acceptée passe aussi dans le détecteur d'anomalies de R5 :
+s'il signale une anomalie, une alerte est publiée dans `environment.alerts`.
 
 Tâches du sujet couvertes :
 - **M4** : contrôle du schéma, des unités et des plages, des valeurs manquantes, de l'ordre temporel et des doublons ;
   nombre d'événements rejetés journalisé.
 - **M5** : consommateur Python permanent ; moyenne, min, max et écart-type sur 1 min et 5 min par station ;
   publication des résultats nettoyés.
+- **M5 / M6** : alertes en temps réel dans `environment.alerts`, avec la fonction `detecter` de R5 (`ml/detection.py`).
 
 Toutes les règles appliquées viennent du contrat de données : `schemas/README.md` (version 1.1).
 
@@ -16,6 +18,7 @@ Toutes les règles appliquées viennent du contrat de données : `schemas/README
 
 ```
 ESP32 / simulateur ──MQTT──▶ Mosquitto ──▶ pont MQTT → Kafka ──▶ environment.raw ──▶ consommateur R4 ──▶ environment.clean
+                                                                                             └──────▶ environment.alerts
 ```
 
 ## Les fichiers
@@ -26,14 +29,16 @@ ESP32 / simulateur ──MQTT──▶ Mosquitto ──▶ pont MQTT → Kafka �
 | `dedup.py` | Mémoire des `event_id` déjà vus (doublons dus au QoS 1 de MQTT) |
 | `windows.py` | Fenêtres glissantes 1 min et 5 min par station, politique de retard |
 | `pipeline.py` | Enchaîne les trois briques et fabrique le message `environment.clean` ; compte les messages reçus, acceptés et rejetés |
-| `consumer.py` | La boucle Kafka : lit `environment.raw`, appelle le pipeline, publie dans `environment.clean`, journalise |
+| `alertes.py` | Historique de 5 min par station, appel de `detecter` (R5), fabrication et vérification de l'alerte (contrat, section 11) |
+| `consumer.py` | La boucle Kafka : lit `environment.raw`, appelle le pipeline, publie dans `environment.clean` et `environment.alerts`, journalise |
 
-Seul `consumer.py` dépend de Kafka. Les quatre autres fichiers n'utilisent que la bibliothèque standard de Python
-et se testent sans aucun service lancé.
+Seul `consumer.py` dépend de Kafka. `alertes.py` utilise `jsonschema` (dans `requirements.txt`) ; les quatre autres
+fichiers n'utilisent que la bibliothèque standard de Python. Tous se testent sans aucun service lancé.
 
 ## Lancer le consommateur
 
-Prérequis : Kafka démarré et les topics créés (`docs/demarrer_10_minutes.md`), environnement Python de l'équipe activé.
+Prérequis : Kafka démarré et les topics créés (`docs/demarrer_10_minutes.md`), environnement Python de l'équipe activé
+avec `requirements.txt` à jour, dossier `ml/` de R5 présent (avec `ml/results/configuration.json`).
 
 Depuis le dossier `ecostream` :
 
@@ -59,7 +64,8 @@ toutes les 60 s.
 |---|---|---|
 | `KAFKA_BOOTSTRAP` | `localhost:9092` | Adresse de Kafka |
 | `KAFKA_TOPIC_RAW` | `environment.raw` | Topic lu |
-| `KAFKA_TOPIC_CLEAN` | `environment.clean` | Topic écrit |
+| `KAFKA_TOPIC_CLEAN` | `environment.clean` | Topic écrit (mesures nettoyées) |
+| `KAFKA_TOPIC_ALERTS` | `environment.alerts` | Topic écrit (alertes) |
 | `KAFKA_GROUP_QUALITE` | `ecostream-qualite` | Groupe de consommateurs : Kafka y retient la progression dans `environment.raw` |
 
 ## Traitement d'un message
@@ -84,6 +90,29 @@ Le message publié suit la section 10 du contrat (`schemas/clean_v1.schema.json`
 `ingestion_ts_utc` (en-tête posé par le pont), `processed_ts_utc` (heure du traitement), `quality_flag`,
 `suspect_fields`, `window_1min` et `window_5min`. La clé Kafka reste le `station_id`.
 
+## Alertes
+
+Pour chaque message accepté (y compris `suspect`), `alertes.py` :
+
+1. passe à `detecter(mesure, historique_station)` (`ml/detection.py`, R5) une copie du message `environment.clean`
+   et les messages précédents de la **même station** sur les **5 dernières minutes** (temps de l'événement),
+   du plus ancien au plus récent ;
+2. si la fonction signale une anomalie, complète son résultat (`detector`, `field`, `value`, `score`, `threshold`,
+   `message`) avec `alert_id` = `event_id:detector`, `event_id`, `station_id`, `timestamp_utc`, `detected_ts_utc`
+   et `schema_version` ;
+3. vérifie l'alerte avec `schemas/alert_v1.schema.json`, puis le consommateur la publie dans `environment.alerts`
+   (clé = `station_id`).
+
+Le détecteur utilisé en temps réel est celui de `detecter` : l'IQR glissant (`statistique`, seuil lu dans
+`ml/results/configuration.json`), la méthode retenue par la comparaison de R5. Une erreur du détecteur ou une alerte
+non conforme est journalisée et comptée (`erreurs_detecteur`, `alertes_invalides` dans le bilan) ; la mesure reste
+publiée dans `environment.clean`.
+
+Vérification du 2026-12-15, sans Kafka : le jeu de R5 (`datasets/measurements_labeled.csv`, 56 630 mesures) passé dans
+le pipeline puis dans `alertes.py` donne 56 630 mesures acceptées et 395 alertes, toutes conformes au contrat. Les
+393 alertes `statistique` de R5 (`ml/results/alertes.csv`, parties validation et test) s'y retrouvent toutes.
+Temps moyen : 2,5 ms par mesure.
+
 ## Fenêtres glissantes
 
 - Fenêtre 1 min = les mesures de la station dont l'heure est dans (t − 60 s ; t], où t est l'heure de la mesure traitée.
@@ -107,8 +136,10 @@ Le message publié suit la section 10 du contrat (`schemas/clean_v1.schema.json`
   la même partition, donc chez le même consommateur du groupe. Lancer un second consommateur avec le même groupe
   répartit les partitions sans mélanger les stations. Seule réserve : quand une partition change de consommateur,
   celui qui la reprend part d'une mémoire vide pour ses fenêtres et ses doublons.
-- **Alertes.** La publication dans `environment.alerts` (section 11 du contrat) n'est pas encore branchée ; elle
-  attend la fonction de détection d'anomalies (M6).
+- **Alertes.** Elles suivent la même garantie : les offsets ne sont validés qu'après la confirmation des alertes
+  publiées. Après un rejeu, une alerte peut être publiée deux fois avec le même `alert_id` : le stockage l'ignore
+  (clé primaire `alert_id`). L'historique des alertes est en mémoire vive : au redémarrage, il faut environ
+  une minute de mesures (20 valeurs par grandeur) avant qu'une alerte soit possible.
 
 ## Rejeu
 
@@ -121,8 +152,9 @@ Pour retraiter tout l'historique de `environment.raw` : arrêter le consommateur
 python -m pytest
 ```
 
-- `tests/test_validation.py`, `test_dedup.py`, `test_windows.py`, `test_pipeline.py`, `test_consumer.py` :
-  sans Kafka (le dernier utilise de faux messages Kafka).
+- `tests/test_validation.py`, `test_dedup.py`, `test_windows.py`, `test_pipeline.py`, `test_consumer.py`,
+  `test_alertes.py` : sans Kafka (`test_consumer.py` utilise de faux messages Kafka ; `test_alertes.py` utilise une
+  fausse fonction de détection, et la vraie de R5 si `ml/` est présent).
 - `tests/test_kafka_integration.py::test_raw_vers_clean` : un message écrit dans `environment.raw` doit ressortir
   dans `environment.clean`. Il demande Kafka et le consommateur lancé dans un autre terminal :
 
