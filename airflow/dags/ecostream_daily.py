@@ -14,10 +14,6 @@ from airflow.providers.postgres.hooks.postgres import PostgresHook
 
 CONN_ID = "ecostream_postgres"
 
-# Cadence d'envoi prévue par le contrat : une mesure toutes les 3 s par grandeur et par station.
-# Modifiable pour un lancement : conf {"cadence_s": 5}.
-CADENCE_S = 3
-
 # Dépôt EcoStream monté en lecture seule dans le conteneur Airflow (voir airflow/docker-compose.yml) :
 # donne accès à ml/ (évaluation de R5) et au jeu synthétique étiqueté de datasets/.
 ECOSTREAM_ROOT = Path(os.environ.get("ECOSTREAM_ROOT", "/opt/ecostream"))
@@ -107,40 +103,65 @@ def ecostream_daily():
 
         total, freshness = result
 
+        # Cadence imposée pour un lancement (conf {"cadence_s": 5}) ; sinon elle est mesurée.
         conf = get_current_context()["dag_run"].conf or {}
-        cadence = float(conf.get("cadence_s", CADENCE_S))
+        cadence = float(conf["cadence_s"]) if conf.get("cadence_s") else None
 
-        # Taux de données manquantes, calculé sans réglage manuel :
-        # pour chaque station et chaque grandeur qu'elle a envoyée ce jour-là,
-        # valeurs attendues = durée entre sa première et sa dernière mesure / cadence + 1,
-        # valeurs reçues = mesures non nulles de cette grandeur.
+        # Taux de données manquantes, calculé sans réglage manuel.
+        # Pour chaque station et chaque grandeur qu'elle a envoyée ce jour-là :
+        #   cadence  = écart médian entre deux valeurs successives (l'énoncé permet 2 à 5 s,
+        #              chaque station a donc la sienne ; la médiane ignore les coupures) ;
+        #   attendues = durée entre sa première et sa dernière valeur / cadence + 1 ;
+        #   reçues    = valeurs non nulles.
         # (station01 = 3 ESP32 qui envoient chacun une grandeur : on compte donc par grandeur.)
         missing, expected = hook.get_first(
             """
-            WITH par_station AS (
+            WITH valeurs AS (
+                SELECT m.station_id, v.grandeur, m.timestamp_utc
+                FROM measurements m
+                CROSS JOIN LATERAL (VALUES
+                    ('temperature_c', m.temperature_c),
+                    ('humidity_pct',  m.humidity_pct),
+                    ('pressure_hpa',  m.pressure_hpa),
+                    ('pm25_ugm3',     m.pm25_ugm3)
+                ) AS v(grandeur, valeur)
+                WHERE m.timestamp_utc >= %s
+                  AND m.timestamp_utc < %s
+                  AND v.valeur IS NOT NULL
+            ),
+            ecarts AS (
                 SELECT
                     station_id,
-                    EXTRACT(EPOCH FROM MAX(timestamp_utc) - MIN(timestamp_utc)) AS duree_s,
-                    COUNT(temperature_c) AS n_temperature,
-                    COUNT(humidity_pct)  AS n_humidite,
-                    COUNT(pressure_hpa)  AS n_pression,
-                    COUNT(pm25_ugm3)     AS n_pm25
-                FROM measurements
-                WHERE timestamp_utc >= %s
-                  AND timestamp_utc < %s
-                GROUP BY station_id
+                    grandeur,
+                    timestamp_utc,
+                    EXTRACT(EPOCH FROM timestamp_utc - LAG(timestamp_utc) OVER (
+                        PARTITION BY station_id, grandeur ORDER BY timestamp_utc
+                    ))::double precision AS ecart_s
+                FROM valeurs
             ),
             par_grandeur AS (
-                SELECT ROUND(duree_s / %s) + 1 AS attendues, recues
-                FROM par_station,
-                     LATERAL (VALUES (n_temperature), (n_humidite),
-                                     (n_pression), (n_pm25)) AS v(recues)
-                WHERE recues > 0
+                SELECT
+                    COUNT(*) AS recues,
+                    EXTRACT(EPOCH FROM MAX(timestamp_utc) - MIN(timestamp_utc)) AS duree_s,
+                    COALESCE(
+                        %s::double precision,
+                        PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ecart_s)
+                            FILTER (WHERE ecart_s > 0)
+                    ) AS cadence_s
+                FROM ecarts
+                GROUP BY station_id, grandeur
+            ),
+            attendu AS (
+                SELECT
+                    recues,
+                    CASE WHEN cadence_s > 0 THEN ROUND(duree_s / cadence_s::numeric) + 1
+                         ELSE recues END AS attendues
+                FROM par_grandeur
             )
             SELECT
                 COALESCE(SUM(GREATEST(attendues - recues, 0)), 0),
                 COALESCE(SUM(attendues), 0)
-            FROM par_grandeur;
+            FROM attendu;
             """,
             parameters=(start, end, cadence)
         )

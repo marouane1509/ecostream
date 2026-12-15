@@ -56,12 +56,19 @@ Les identifiants doivent être configurés localement.
 ### Taux de données manquantes
 
 Calculé sans réglage manuel. Pour chaque station et chaque grandeur envoyée
-ce jour-là : valeurs attendues = durée entre la première et la dernière mesure
-divisée par la cadence (3 s par défaut, contrat) + 1 ; valeurs reçues = mesures
-non nulles de cette grandeur. On compte par grandeur car `station01` est formée
-de 3 ESP32 qui envoient chacun une seule grandeur.
+ce jour-là :
 
-Autre cadence pour un lancement : conf `{"cadence_s": 5}`.
+- cadence = écart médian entre deux valeurs successives (l'énoncé autorise
+  2 à 5 s : l'ESP32 de `station01` envoie toutes les 3 s, le simulateur du Pi
+  `station02` toutes les 5 s) ; la médiane n'est pas faussée par une coupure ;
+- valeurs attendues = durée entre la première et la dernière valeur / cadence + 1 ;
+- valeurs reçues = valeurs non nulles de cette grandeur.
+
+On compte par grandeur car `station01` est formée de 3 ESP32 qui envoient
+chacun une seule grandeur.
+
+Pour imposer une cadence à toutes les stations lors d'un lancement :
+conf `{"cadence_s": 5}`.
 
 Limite : une coupure avant la première ou après la dernière mesure du jour
 n'est pas comptée ; elle se voit avec la fraîcheur.
@@ -110,6 +117,13 @@ les 3 s pendant 10 min, trou de 60 s) et `station01` (température seule,
   isolation_forest F1 = 0,161, identiques aux résultats de R5.
 - Durée du DAG : 66 s (dont environ 30 s pour l'évaluation).
 - Deuxième lancement pour le même jour : mêmes lignes, aucun doublon (idempotence).
+
+Test de la cadence par station (PostgreSQL 17 et Airflow 3.1.0) : `station02`
+toutes les 5 s pendant 20 min sans trou, `station01` humidité toutes les 3 s
+avec 10 mesures absentes → taux 1,21 % (10 manquantes sur 824 attendues,
+résultat attendu). Avec une cadence fixe de 3 s pour tout le monde, le même jour
+donnait 37,58 % de faux manquants. Autres cas vérifiés : 3 ESP32 décalés de 1 s
+→ 0 % ; 5 s avec un trou de 60 s → 4,56 % (33 sur 723) ; une seule mesure → 0 %.
 
 ## Limites actuelles
 

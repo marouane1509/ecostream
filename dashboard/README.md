@@ -121,5 +121,5 @@ Les données variables doivent être validées avec les capteurs réels
 ou le simulateur R1.
 
 Le taux de données manquantes est calculé chaque jour par le DAG Airflow
-(cadence de 3 s du contrat, voir `airflow/README.md`) et affiché dans le
+(cadence mesurée pour chaque station, voir `airflow/README.md`) et affiché dans le
 rapport qualité quotidien.
