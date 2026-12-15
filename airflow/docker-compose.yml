@@ -1,0 +1,28 @@
+services:
+  airflow:
+    image: apache/airflow:3.1.0
+    container_name: ecostream-airflow
+    command: standalone
+
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+
+    ports:
+      - "127.0.0.1:8085:8080"
+
+    volumes:
+      - airflow_data:/opt/airflow
+      - ./dags:/opt/airflow/dags
+
+    networks:
+      - ecostream
+
+    restart: unless-stopped
+
+volumes:
+  airflow_data:
+
+networks:
+  ecostream:
+    external: true
+    name: ecostream_default

@@ -23,7 +23,7 @@ def read(rel):
 # ---------- docker-compose ----------
 def test_images_versions_figees():
     images = re.findall(r"^\s*image:\s*(\S+)", read("infra/docker-compose.yml"), re.M)
-    assert len(images) == 3
+    assert len(images) == 4
     for img in images:
         assert ":" in img and not img.endswith(":latest"), img
 
