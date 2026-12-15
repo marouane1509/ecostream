@@ -38,7 +38,8 @@ fichiers n'utilisent que la bibliothèque standard de Python. Tous se testent sa
 ## Lancer le consommateur
 
 Prérequis : Kafka démarré et les topics créés (`docs/demarrer_10_minutes.md`), environnement Python de l'équipe activé
-avec `requirements.txt` à jour, dossier `ml/` de R5 présent (avec `ml/results/configuration.json`).
+avec `requirements.txt` à jour. Pour les alertes, le dossier `ml/` de R5 doit être présent (avec
+`ml/results/configuration.json`) ; sans lui, le consommateur tourne quand même, sans alertes, et l'écrit dans le journal.
 
 Depuis le dossier `ecostream` :
 
@@ -104,7 +105,8 @@ Pour chaque message accepté (y compris `suspect`), `alertes.py` :
    (clé = `station_id`).
 
 Le détecteur utilisé en temps réel est celui de `detecter` : l'IQR glissant (`statistique`, seuil lu dans
-`ml/results/configuration.json`), la méthode retenue par la comparaison de R5. Une erreur du détecteur ou une alerte
+`ml/results/configuration.json`), la méthode retenue par la comparaison de R5. Si `ml/detection.py` est absent, le consommateur démarre sans alertes
+(`détecteur de R5 absent … aucune alerte ne sera produite` dans le journal). Une erreur du détecteur ou une alerte
 non conforme est journalisée et comptée (`erreurs_detecteur`, `alertes_invalides` dans le bilan) ; la mesure reste
 publiée dans `environment.clean`.
 

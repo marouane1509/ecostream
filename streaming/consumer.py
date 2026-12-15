@@ -87,6 +87,23 @@ def chercher_alerte(alertes, valeur):
     return alerte["station_id"].encode("utf-8"), json.dumps(alerte, ensure_ascii=False).encode("utf-8")
 
 
+def charger_alertes():
+    """Alertes avec le détecteur de R5 (ml/detection.py), chargé une seule fois au démarrage.
+
+    Si ml/detection.py est absent ou ne se charge pas, renvoie None : le consommateur tourne quand même,
+    publie environment.clean normalement et ne produit aucune alerte (avertissement dans le journal).
+    """
+    try:
+        from ml import detection
+    except ImportError as exc:
+        journal.warning("détecteur de R5 absent (%s) : aucune alerte ne sera produite", exc)
+        return None
+    if detection.DEFAULT_K is None:
+        journal.warning("ml/results/configuration.json introuvable : aucune alerte ne sera produite")
+    from streaming.alertes import Alertes
+    return Alertes(detection.detecter)
+
+
 def valider_progression(producer, consumer, echecs):
     """Au moins une fois : d'abord attendre la confirmation des messages clean, ensuite seulement
     valider les offsets de raw. En cas d'échec, on lève une erreur SANS valider : au redémarrage,
@@ -102,12 +119,8 @@ def valider_progression(producer, consumer, echecs):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     from confluent_kafka import Consumer, Producer  # importé ici : les tests sans Kafka n'en ont pas besoin
-    from ml import detection  # détecteur de R5 (ml/detection.py), chargé une seule fois au démarrage
-    from streaming.alertes import Alertes
-
-    if detection.DEFAULT_K is None:
-        journal.warning("ml/results/configuration.json introuvable : aucune alerte ne sera produite")
-    alertes = Alertes(detection.detecter)
+    alertes = charger_alertes()  # None si le détecteur de R5 est absent : pas d'alertes, le reste tourne
+    compteurs_alertes = (lambda: alertes.compteurs) if alertes else (lambda: "alertes désactivées")
 
     consumer = Consumer({
         "bootstrap.servers": BOOTSTRAP,
@@ -147,7 +160,7 @@ def main():
                 cle, valeur, code = traiter_message(pipeline, message)
                 if code is None:
                     producer.produce(TOPIC_CLEAN, key=cle, value=valeur, on_delivery=accuse_reception)
-                    alerte = chercher_alerte(alertes, valeur)
+                    alerte = chercher_alerte(alertes, valeur) if alertes else None
                     if alerte is not None:
                         producer.produce(TOPIC_ALERTES, key=alerte[0], value=alerte[1],
                                          on_delivery=accuse_reception)
@@ -162,14 +175,14 @@ def main():
                 valider_progression(producer, consumer, echecs)
                 non_valides, dernier_commit = 0, maintenant
             if maintenant - dernier_bilan >= PERIODE_BILAN_S:
-                journal.info("bilan : %s, %s", pipeline.resume(), alertes.compteurs)
+                journal.info("bilan : %s, %s", pipeline.resume(), compteurs_alertes())
                 dernier_bilan = maintenant
 
         if non_valides:
             valider_progression(producer, consumer, echecs)
     finally:
         consumer.close()
-        journal.info("arrêt, bilan : %s, %s", pipeline.resume(), alertes.compteurs)
+        journal.info("arrêt, bilan : %s, %s", pipeline.resume(), compteurs_alertes())
 
 
 if __name__ == "__main__":

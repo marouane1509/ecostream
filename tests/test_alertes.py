@@ -13,7 +13,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from streaming.alertes import Alertes, construire_alerte
-from streaming.consumer import chercher_alerte
+from streaming.consumer import charger_alertes, chercher_alerte
 
 RACINE = Path(__file__).resolve().parents[1]
 EXEMPLE = json.loads((RACINE / "schemas" / "example_clean_v1.json").read_text(encoding="utf-8"))
@@ -136,3 +136,9 @@ def test_vraie_detection_de_r5_sur_un_pic():
     assert normales == [None] * 40
     assert pic["detector"] == "statistique" and pic["field"] == "temperature_c" and pic["value"] == 14.9
     assert list(SCHEMA.iter_errors(pic)) == []
+
+
+def test_consommateur_sans_detecteur_r5(monkeypatch, caplog):
+    monkeypatch.setitem(__import__("sys").modules, "ml.detection", None)  # simule ml/detection.py absent
+    assert charger_alertes() is None
+    assert "aucune alerte" in caplog.text
