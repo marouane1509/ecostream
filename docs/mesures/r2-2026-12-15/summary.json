@@ -1,0 +1,292 @@
+{
+  "test_start_paris": "2026-12-15T17:25:09.259+01:00",
+  "test_end_paris": "2026-12-15T17:45:09.269+01:00",
+  "test_duration_seconds": 1200.01,
+  "clock_drift_seconds": 1e-06,
+  "mqtt_sites": {
+    "station01": "ESP3 physique, humidité synthétique",
+    "station02": "Simulateur Raspberry Pi"
+  },
+  "initial_offsets": {
+    "0": 7203,
+    "1": 0
+  },
+  "observed_offsets": {
+    "0": [
+      7205,
+      7844
+    ]
+  },
+  "checkpoint_pending": [
+    {
+      "elapsed_seconds": 60.2,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 120.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 180.2,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 240.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 300.2,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 360.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 420.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 480.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 540.0,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 600.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 660.0,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 720.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 780.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 840.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 900.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 960.1,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 1020.2,
+      "pending_mqtt_ids": 5
+    },
+    {
+      "elapsed_seconds": 1080.2,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 1140.2,
+      "pending_mqtt_ids": 0
+    },
+    {
+      "elapsed_seconds": 1200.0,
+      "pending_mqtt_ids": 0
+    }
+  ],
+  "total": {
+    "mqtt_unique": 640,
+    "kafka_unique": 640,
+    "mqtt_extra_receipts": 0,
+    "kafka_extra_receipts": 0,
+    "missing": [],
+    "mismatches": [],
+    "mqtt_conflicts": [],
+    "wrong_topics": 0,
+    "r4": {
+      "accepted": 640
+    },
+    "quality": {
+      "ok": 621,
+      "suspect": 19
+    },
+    "qos": {
+      "1": 640
+    },
+    "sources": {
+      "synthetic": 640
+    },
+    "humidity_only": 400,
+    "kafka_rate": 0.5333,
+    "max_gap_s": 3.0,
+    "gaps_over_nominal_x1_5": null,
+    "acquisition_to_kafka_ms": {
+      "n": 640,
+      "median": 758.26,
+      "p95": 1138.56,
+      "max": 8479.83
+    },
+    "acquisition_to_bridge_ms": {
+      "n": 640,
+      "median": 621.44,
+      "p95": 969.84,
+      "max": 1174.16
+    },
+    "bridge_to_kafka_ms": {
+      "n": 640,
+      "median": 127.93,
+      "p95": 283.38,
+      "max": 7305.67
+    },
+    "mqtt_observed_to_kafka_ms": {
+      "n": 640,
+      "median": 127.92,
+      "p95": 283.38,
+      "max": 7305.67
+    }
+  },
+  "stations": {
+    "station01": {
+      "mqtt_unique": 400,
+      "kafka_unique": 400,
+      "mqtt_extra_receipts": 0,
+      "kafka_extra_receipts": 0,
+      "missing": [],
+      "mismatches": [],
+      "mqtt_conflicts": [],
+      "wrong_topics": 0,
+      "r4": {
+        "accepted": 400
+      },
+      "quality": {
+        "ok": 400
+      },
+      "qos": {
+        "1": 400
+      },
+      "sources": {
+        "synthetic": 400
+      },
+      "humidity_only": 400,
+      "kafka_rate": 0.3333,
+      "max_gap_s": 3.0,
+      "gaps_over_nominal_x1_5": 0,
+      "acquisition_to_kafka_ms": {
+        "n": 400,
+        "median": 739.61,
+        "p95": 969.93,
+        "max": 8479.83
+      },
+      "acquisition_to_bridge_ms": {
+        "n": 400,
+        "median": 605.84,
+        "p95": 738.83,
+        "max": 1174.16
+      },
+      "bridge_to_kafka_ms": {
+        "n": 400,
+        "median": 128.65,
+        "p95": 307.19,
+        "max": 7305.67
+      },
+      "mqtt_observed_to_kafka_ms": {
+        "n": 400,
+        "median": 128.66,
+        "p95": 307.19,
+        "max": 7305.67
+      }
+    },
+    "station02": {
+      "mqtt_unique": 240,
+      "kafka_unique": 240,
+      "mqtt_extra_receipts": 0,
+      "kafka_extra_receipts": 0,
+      "missing": [],
+      "mismatches": [],
+      "mqtt_conflicts": [],
+      "wrong_topics": 0,
+      "r4": {
+        "accepted": 240
+      },
+      "quality": {
+        "ok": 221,
+        "suspect": 19
+      },
+      "qos": {
+        "1": 240
+      },
+      "sources": {
+        "synthetic": 240
+      },
+      "humidity_only": 0,
+      "kafka_rate": 0.2,
+      "max_gap_s": 6.0,
+      "gaps_over_nominal_x1_5": 0,
+      "acquisition_to_kafka_ms": {
+        "n": 240,
+        "median": 971.79,
+        "p95": 1159.87,
+        "max": 6480.85
+      },
+      "acquisition_to_bridge_ms": {
+        "n": 240,
+        "median": 878.51,
+        "p95": 988.48,
+        "max": 1000.95
+      },
+      "bridge_to_kafka_ms": {
+        "n": 240,
+        "median": 127.26,
+        "p95": 254.18,
+        "max": 6413.95
+      },
+      "mqtt_observed_to_kafka_ms": {
+        "n": 240,
+        "median": 127.21,
+        "p95": 254.17,
+        "max": 6413.88
+      }
+    }
+  },
+  "observer_errors": {},
+  "kafka_errors": {},
+  "kafka_ids_outside_mqtt_cohort": 10,
+  "clock_and_services_before": {
+    "ntp": "yes",
+    "pids": {
+      "mosquitto": "1638",
+      "ecostream-bridge": "1639",
+      "ecostream-simulator": "2033"
+    },
+    "active": {
+      "mosquitto": "active",
+      "ecostream-bridge": "active",
+      "ecostream-simulator": "active"
+    }
+  },
+  "clock_and_services_after": {
+    "ntp": "yes",
+    "pids": {
+      "mosquitto": "1638",
+      "ecostream-bridge": "1639",
+      "ecostream-simulator": "2033"
+    },
+    "active": {
+      "mosquitto": "active",
+      "ecostream-bridge": "active",
+      "ecostream-simulator": "active"
+    }
+  },
+  "bridge_journal": {
+    "journal_entries": 1282,
+    "delivery_success": 642,
+    "delivery_failure": 0,
+    "buffer_full": 0,
+    "mqtt_disconnect": 0
+  }
+}

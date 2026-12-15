@@ -1,2 +1,2 @@
-﻿paho-mqtt>=2.1.0
-confluent-kafka>=2.6.0
+confluent-kafka==2.16.2
+paho-mqtt==2.2.0

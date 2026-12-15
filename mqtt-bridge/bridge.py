@@ -6,6 +6,7 @@ import sys
 import time
 from collections import deque
 from datetime import datetime, timezone
+from threading import Lock
 
 import paho.mqtt.client as mqtt
 from confluent_kafka import KafkaException, Producer
@@ -28,7 +29,8 @@ KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 KAFKA_TOPIC = os.getenv("KAFKA_TOPIC_RAW", "environment.raw")
 MAX_BUFFER_SIZE = int(os.getenv("BRIDGE_MAX_BUFFER", "10000"))
 
-buffer: deque[tuple[str, bytes, str]] = deque(maxlen=MAX_BUFFER_SIZE)
+KAFKA_RETRY_DELAY = 1.0
+SHUTDOWN_DRAIN_SECONDS = 5.0
 running = True
 
 
@@ -53,6 +55,7 @@ def create_kafka_producer() -> Producer:
     conf = {
         "bootstrap.servers": KAFKA_BOOTSTRAP,
         "acks": "all",
+        "enable.idempotence": True,
         "retries": 5,
         "retry.backoff.ms": 500,
         "socket.timeout.ms": 5000,
@@ -61,10 +64,60 @@ def create_kafka_producer() -> Producer:
     return Producer(conf)
 
 
-def delivery_callback(err, msg):
-    if err is not None:
-        logger.error("Échec livraison Kafka : %s", err)
-    else:
+class DeliveryBuffer:
+    """Hold the FIFO head until Kafka confirms delivery."""
+
+    def __init__(self, capacity: int):
+        if capacity < 1:
+            raise ValueError("BRIDGE_MAX_BUFFER doit être strictement positif")
+        self.capacity = capacity
+        self.records: deque[tuple[str, bytes, str]] = deque()
+        self.lock = Lock()
+        self.in_flight = False
+        self.retry_after = 0.0
+
+    def append(self, station_id: str, payload: bytes, ingestion_ts: str) -> bool:
+        with self.lock:
+            if len(self.records) >= self.capacity:
+                return False
+            self.records.append((station_id, payload, ingestion_ts))
+            return True
+
+    def pending(self) -> int:
+        with self.lock:
+            return len(self.records)
+
+    def send_next(self, producer: Producer) -> None:
+        # Only the main thread sends and polls Kafka. The MQTT thread only appends.
+        if self.in_flight or time.monotonic() < self.retry_after:
+            return
+        with self.lock:
+            if not self.records:
+                return
+            station_id, payload, ingestion_ts = self.records[0]
+        try:
+            producer.produce(
+                topic=KAFKA_TOPIC,
+                key=station_id.encode("utf-8"),
+                value=payload,
+                headers=[("ingestion_ts_utc", ingestion_ts.encode("utf-8"))],
+                on_delivery=self.on_delivery,
+            )
+        except (BufferError, KafkaException) as exc:
+            self.retry_after = time.monotonic() + KAFKA_RETRY_DELAY
+            logger.warning("Kafka indisponible, message conservé (%d en attente) : %s", self.pending(), exc)
+            return
+        self.in_flight = True
+
+    def on_delivery(self, err, msg) -> None:
+        self.in_flight = False
+        if err is not None:
+            self.retry_after = time.monotonic() + KAFKA_RETRY_DELAY
+            logger.warning("Échec livraison Kafka, nouvelle tentative (%d en attente) : %s", self.pending(), err)
+            return
+
+        with self.lock:
+            self.records.popleft()
         logger.info(
             "Kafka OK | topic=%s partition=%s offset=%s key=%s",
             msg.topic(),
@@ -72,27 +125,6 @@ def delivery_callback(err, msg):
             msg.offset(),
             msg.key().decode("utf-8") if msg.key() else "None",
         )
-
-
-def flush_buffer(producer: Producer) -> None:
-    while buffer:
-        station_id, payload, ingestion_ts = buffer[0]
-        try:
-            producer.produce(
-                topic=KAFKA_TOPIC,
-                key=station_id.encode("utf-8"),
-                value=payload,
-                headers=[("ingestion_ts_utc", ingestion_ts.encode("utf-8"))],
-                on_delivery=delivery_callback,
-            )
-            producer.poll(0)
-            buffer.popleft()
-        except BufferError:
-            producer.poll(0.5)
-            break
-        except KafkaException as exc:
-            logger.warning("Kafka indisponible, mise en tampon (%d msg) : %s", len(buffer), exc)
-            break
 
 
 def main():
@@ -106,6 +138,7 @@ def main():
     signal.signal(signal.SIGINT, handle_signal)
     signal.signal(signal.SIGTERM, handle_signal)
 
+    delivery = DeliveryBuffer(MAX_BUFFER_SIZE)
     producer = create_kafka_producer()
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="ecostream-mqtt-bridge")
@@ -130,8 +163,8 @@ def main():
         ingestion_ts = utc_now_iso()
         station_id = extract_station_id(msg.topic, msg.payload)
         logger.info("MQTT reçu | topic=%s station=%s taille=%d octets", msg.topic, station_id, len(msg.payload))
-        buffer.append((station_id, msg.payload, ingestion_ts))
-        flush_buffer(producer)
+        if not delivery.append(station_id, msg.payload, ingestion_ts):
+            logger.error("Tampon Kafka plein (%d), message rejeté | station=%s", MAX_BUFFER_SIZE, station_id)
 
     client.on_connect = on_connect
     client.on_disconnect = on_disconnect
@@ -149,17 +182,20 @@ def main():
 
     try:
         while running:
-            if buffer:
-                flush_buffer(producer)
+            delivery.send_next(producer)
             producer.poll(0.2)
-            time.sleep(0.1)
     finally:
-        logger.info("Vidage final du tampon (%d messages)...", len(buffer))
-        flush_buffer(producer)
-        producer.flush(timeout=5)
-        client.loop_stop()
         client.disconnect()
-        logger.info("Pont MQTT -> Kafka arrêté proprement.")
+        client.loop_stop()
+        logger.info("Vidage final du tampon (%d messages)...", delivery.pending())
+        deadline = time.monotonic() + SHUTDOWN_DRAIN_SECONDS
+        while delivery.pending() and time.monotonic() < deadline:
+            delivery.send_next(producer)
+            producer.poll(min(0.2, max(0.0, deadline - time.monotonic())))
+        if delivery.pending():
+            logger.error("Arrêt avec %d message(s) sans confirmation Kafka dans le tampon mémoire", delivery.pending())
+        else:
+            logger.info("Pont MQTT -> Kafka arrêté, tampon vidé.")
 
 
 if __name__ == "__main__":

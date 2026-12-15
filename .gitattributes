@@ -24,3 +24,6 @@ Dockerfile text eol=lf
 *.jpg   binary
 *.pdf   binary
 *.zip   binary
+
+# Préserve les octets du pont vérifié sur le Pi pour DEPLOYED-SHA256SUMS.
+/mqtt-bridge/bridge.py -text !eol whitespace=cr-at-eol
