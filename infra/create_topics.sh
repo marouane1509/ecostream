@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  Cree les 3 topics EcoStream. Relancable sans risque (--if-not-exists).
+#  Cree les 4 topics EcoStream (raw, clean, alerts + rejects pour les compteurs de rejets). Relancable sans risque (--if-not-exists).
 #  Usage (depuis la racine du depot, Kafka demarre) :
 #    bash infra/create_topics.sh
 # =====================================================================
@@ -10,7 +10,7 @@ CONTAINER="${KAFKA_CONTAINER:-ecostream-kafka}"
 BOOTSTRAP="localhost:9092"          # adresse vue depuis l'interieur du conteneur
 PARTITIONS="${KAFKA_PARTITIONS:-2}" # 1 partition par station logique (cle = station_id)
 REPLICATION=1                       # un seul broker : OK en labo, pas en production
-TOPICS="environment.raw environment.clean environment.alerts"
+TOPICS="environment.raw environment.clean environment.alerts environment.rejects"
 KBIN="/opt/kafka/bin"
 
 if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then

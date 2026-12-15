@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "infra"))
 from replay import parse_date_ms, decode_headers, ReplayStats   # noqa: E402
 from produce_example import make_message, load_template, DEFAULT_EXAMPLE   # noqa: E402
 
-TOPICS = ["environment.raw", "environment.clean", "environment.alerts"]
+TOPICS = ["environment.raw", "environment.clean", "environment.alerts", "environment.rejects"]
 
 
 def read(rel):
@@ -40,7 +40,7 @@ def test_postgres_port_5433():
 
 
 # ---------- scripts de topics ----------
-def test_scripts_creent_les_3_topics_idempotents():
+def test_scripts_creent_les_4_topics_idempotents():
     for script in ("infra/create_topics.sh", "infra/create_topics.ps1"):
         text = read(script)
         for t in TOPICS:

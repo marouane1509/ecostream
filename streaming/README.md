@@ -7,7 +7,8 @@ s'il signale une anomalie, une alerte est publiée dans `environment.alerts`.
 
 Tâches du sujet couvertes :
 - **M4** : contrôle du schéma, des unités et des plages, des valeurs manquantes, de l'ordre temporel et des doublons ;
-  nombre d'événements rejetés journalisé.
+  nombre d'événements rejetés journalisé, et chaque rejet publié dans `environment.rejects` (compteurs quotidiens
+  de rejets et de doublons dans PostgreSQL, table `rejects`, puis `daily_quality_report` par le DAG de R6).
 - **M5** : consommateur Python permanent ; moyenne, min, max et écart-type sur 1 min et 5 min par station ;
   publication des résultats nettoyés.
 - **M5 / M6** : alertes en temps réel dans `environment.alerts`, avec la fonction `detecter` de R5 (`ml/detection.py`).
@@ -18,7 +19,8 @@ Toutes les règles appliquées viennent du contrat de données : `schemas/README
 
 ```
 ESP32 / simulateur ──MQTT──▶ Mosquitto ──▶ pont MQTT → Kafka ──▶ environment.raw ──▶ consommateur R4 ──▶ environment.clean
-                                                                                             └──────▶ environment.alerts
+                                                                                             ├──────▶ environment.alerts
+                                                                                             └──────▶ environment.rejects
 ```
 
 ## Les fichiers
@@ -30,7 +32,7 @@ ESP32 / simulateur ──MQTT──▶ Mosquitto ──▶ pont MQTT → Kafka �
 | `windows.py` | Fenêtres glissantes 1 min et 5 min par station, politique de retard |
 | `pipeline.py` | Enchaîne les trois briques et fabrique le message `environment.clean` ; compte les messages reçus, acceptés et rejetés |
 | `alertes.py` | Historique de 5 min par station, appel de `detecter` (R5), fabrication et vérification de l'alerte (contrat, section 11) |
-| `consumer.py` | La boucle Kafka : lit `environment.raw`, appelle le pipeline, publie dans `environment.clean` et `environment.alerts`, journalise |
+| `consumer.py` | La boucle Kafka : lit `environment.raw`, appelle le pipeline, publie dans `environment.clean`, `environment.alerts` et `environment.rejects`, journalise |
 
 Seul `consumer.py` dépend de Kafka. `alertes.py` utilise `jsonschema` (dans `requirements.txt`) ; les quatre autres
 fichiers n'utilisent que la bibliothèque standard de Python. Tous se testent sans aucun service lancé.
@@ -56,8 +58,9 @@ INFO démarrage : environment.raw -> environment.clean, groupe ecostream-qualite
 INFO bilan : reçus=5, acceptés=5, rejetés={}
 ```
 
-Chaque message rejeté donne une ligne `rejet <code> : partition <p>, offset <o>`. Une ligne de bilan est écrite
-toutes les 60 s.
+Chaque message rejeté donne une ligne `rejet <code> : partition <p>, offset <o>` et un message dans
+`environment.rejects` (contrat, section 12 : `reject_id` = `environment.raw:<partition>:<offset>`, donc pas de doublon
+en base après un rejeu). Une ligne de bilan est écrite toutes les 60 s.
 
 ### Réglages (variables d'environnement)
 
@@ -67,6 +70,7 @@ toutes les 60 s.
 | `KAFKA_TOPIC_RAW` | `environment.raw` | Topic lu |
 | `KAFKA_TOPIC_CLEAN` | `environment.clean` | Topic écrit (mesures nettoyées) |
 | `KAFKA_TOPIC_ALERTS` | `environment.alerts` | Topic écrit (alertes) |
+| `KAFKA_TOPIC_REJECTS` | `environment.rejects` | Topic écrit (un message par rejet, pour les compteurs) |
 | `KAFKA_GROUP_QUALITE` | `ecostream-qualite` | Groupe de consommateurs : Kafka y retient la progression dans `environment.raw` |
 
 ## Traitement d'un message
