@@ -139,6 +139,8 @@ def test_vraie_detection_de_r5_sur_un_pic():
 
 
 def test_consommateur_sans_detecteur_r5(monkeypatch, caplog):
-    monkeypatch.setitem(__import__("sys").modules, "ml.detection", None)  # simule ml/detection.py absent
+    # Simule ml/ absent, même si un test précédent a déjà chargé la vraie fonction de R5.
+    monkeypatch.setitem(__import__("sys").modules, "ml", None)
+    monkeypatch.setitem(__import__("sys").modules, "ml.detection", None)
     assert charger_alertes() is None
     assert "aucune alerte" in caplog.text
