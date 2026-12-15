@@ -1,10 +1,9 @@
-# Interface Edge -> Kafka (EcoStream)
+Ôªø# Interface Edge -> Kafka (EcoStream)
 
-- **Bootstrap server (rÈseau local) :** `10.26.164.46:9094`
-- **Topic d'entrÈe :** `environment.raw`
-- **ClÈ de partitionnement :** `station_id` (`station01`, `station02`, `station03`)
-- **Format :** JSON UTF-8 (`schema_version: "1.1"`)
+- **Bootstrap server (r√©seau local) :** `10.26.164.46:9094`
+- **Topic d'entr√©e :** `environment.raw`
+- **Cl√© de partitionnement :** `station_id` (`station01`, `station02`, `station03`)
+- **Format :** JSON UTF-8 (`schema_version: "1.1"`, conforme √† `schemas/measurement_v1.schema.json` et `streaming/validation.py`)
 
-## RËgles de qualitÈ ‡ prÈvoir cÙtÈ consommation
-- `pm25_ugm3` peut Ítre `null` (capteur absent ou muet) ou prÈsenter des pics aberrants (`> 100 µg/m≥`).
-- `timestamp_utc` est toujours au format ISO-8601 UTC (`YYYY-MM-DDTHH:MM:SSZ`).
+## Champs obligatoires (10 cl√©s exactes)
+`event_id`, `schema_version`, `station_id`, `timestamp_utc`, `temperature_c`, `humidity_pct`, `pressure_hpa`, `pm25_ugm3`, `source` (`"synthetic"` | `"sensor"`), `quality_flag` (`"ok"` | `"missing"` | `"suspect"`).
