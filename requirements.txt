@@ -1,8 +1,9 @@
 # EcoStream - bibliotheques Python de l'equipe, versions figees (==).
 # Installer :  python -m pip install -r requirements.txt
 # Ajouter une bibliotheque : verifier la version avec "pip show <lib>", puis l'ecrire ici avec ==.
+# Verifie le 2026-12-15 : tout s'installe sous Windows avec Python 3.14 (paquets precompiles).
 
-# Kafka (R3 replay/produce_example, R2 pont MQTT -> Kafka, R4 consommateur)
+# Kafka (R3 replay/produce_example, R2 pont MQTT -> Kafka, R4 consommateur, R6 sink)
 confluent-kafka==2.16.2
 # MQTT (R1 simulateur PC de l'ESP1, R2 pont)
 paho-mqtt==2.2.0
@@ -10,7 +11,19 @@ paho-mqtt==2.2.0
 # les assert simples et le "skip" propre quand Kafka n'est pas lance.
 pytest==9.2.0
 
-# --- A completer par chaque role (avec ==) ---
-# R4 (Marouane) : rien de plus (confluent-kafka ci-dessus ; le reste = Python de base)
-# R5 (Mathilde) : scikit-learn, pandas, ...
-# R6 (Kenza)    : psycopg, dashboard, ... (Airflow : installation a part, voir son guide)
+# R5 (Mathilde) : detection d'anomalies (ml/). Versions reprises de ml/requirements.txt,
+# sauf pytest (une seule version pour toute l'equipe : 9.2.0 ci-dessus).
+numpy==2.4.6
+pandas==3.0.3
+scikit-learn==1.9.0
+matplotlib==3.11.0
+joblib==1.5.3
+jsonschema==4.25.1
+
+# R6 (Kenza) : ecriture dans PostgreSQL (database/sink.py) et lecture du .env.
+# [binary] = pilote precompile : pas besoin d'installer PostgreSQL sur le PC.
+psycopg[binary]==3.3.10
+python-dotenv==1.2.4
+
+# R4 (Marouane) : rien de plus (confluent-kafka ci-dessus ; le reste = Python de base).
+# Airflow (R6) : installation a part, dans son propre conteneur (airflow/docker-compose.yml).
