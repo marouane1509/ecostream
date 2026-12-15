@@ -26,7 +26,7 @@ Le premier lancement du notebook a été bloqué par le refus local d’ouvertur
 ## Décisions et limites ouvertes
 
 - Le simulateur Python de R1 n’était pas dans le dépôt. Le générateur hors ligne de R5 reprend le format v1.1, la cadence et les plages vérifiées, avec des tendances lentes et du bruit.
-- Les dépendances de R5 sont épinglées sous `ml/` pour respecter le périmètre d’écriture approuvé. Le rapprochement avec le fichier commun de l’équipe reste à convenir.
+- Les dépendances de R5 sont épinglées sous `ml/` pour respecter le périmètre d’écriture approuvé. Le rapprochement avec le fichier commun de l’équipe reste à convenir. Mise à jour du 15/12/2026 : `ml/requirements.txt` est supprimé, les mêmes versions sont dans le `requirements.txt` commun (avec pytest 9.2.0).
 - Le plus grand rapport score/seuil sélectionne un champ par détecteur, conformément à l’identité de l’alerte R4. Les mesures suspectes acceptées participent à l’évaluation. La publication live de ces alertes reste à décider avec Marouane.
 - Aucun changement au protocole de sélection n’a été décidé à partir des résultats du test. La méthode IQR est le point d’entrée proposé par défaut, et les deux méthodes sont accessibles.
 - Codex a assisté la mise en œuvre, l’exécution et la rédaction. Le sujet fourni ne précise pas les règles d’usage de l’IA générative. Les modalités de déclaration restent à vérifier auprès de l’équipe pédagogique.

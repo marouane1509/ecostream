@@ -9,13 +9,13 @@ Depuis la racine du dépôt, avec Python 3.12. Sur macOS, vérifiez que `python3
 ```bash
 python3.12 -m venv ml/.venv
 source ml/.venv/bin/activate
-python -m pip install -r ml/requirements.txt
+python -m pip install -r requirements.txt
 python -m ml.inject_anomalies
 python -m ml.evaluate
 python -m pytest -q -p no:cacheprovider ml/tests
 ```
 
-Sous Windows, activez l’environnement avec `ml\.venv\Scripts\Activate.ps1`. Le script de génération accepte `--seed` et `--output-dir`. Pour évaluer une autre génération du même protocole, fournissez toujours ensemble `--measurements` et `--ground-truth`. `--output-dir` permet d’isoler une exécution. `--no-figures` désactive le rendu PNG.
+Sous Windows, activez l’environnement avec `ml\.venv\Scripts\Activate.ps1`. Le script de génération accepte `--seed` et `--output-dir`. Pour évaluer une autre génération du même protocole, fournissez toujours ensemble `--measurements` et `--ground-truth`. `--output-dir` permet d’isoler une exécution. `--no-figures` désactive le rendu PNG. Les versions des bibliothèques sont celles du `requirements.txt` commun de l’équipe, à la racine du dépôt.
 
 ## Jeu de données et protocole
 
@@ -75,7 +75,7 @@ alerte = detecter(mesure_clean, historique_station)
 
 Passez les messages `environment.clean` déjà acceptés et les messages précédemment reçus de la même station dans la fenêtre. Pour traiter un événement en retard, transmettez les messages disponibles précédant sa date d’événement. Les messages postérieurs à cette date sont filtrés pour éviter les fuites. L’ordre hors ligne ne reproduit pas les retards réseau. Les objets passés sont conservés sans mutation. Un score suffisant produit les six champs du contrat R5, sinon la fonction renvoie `None`. R4 compose `alert_id` avec `event_id:detector` et ajoute `schema_version`, `event_id`, `station_id`, `timestamp_utc` et `detected_ts_utc` avant la publication dans `environment.alerts`.
 
-La forêt est chargée une fois au démarrage via `load_detector`. Utilisez uniquement l’artefact produit localement par cette chaîne d’entraînement. Les deux méthodes ont passé un test de cohérence hors ligne/temps réel. Le raccordement au consommateur Kafka et la politique de publication des messages déjà `suspect` restent à valider avec R4.
+La forêt est chargée une fois au démarrage via `load_detector`. Utilisez uniquement l’artefact produit localement par cette chaîne d’entraînement. Les deux méthodes ont passé un test de cohérence hors ligne/temps réel. Le raccordement au consommateur Kafka est fait par R4 dans `streaming/alertes.py`. Les mesures déjà `suspect` passent aussi dans le détecteur et peuvent déclencher une alerte (décision d’équipe du 15/12/2026).
 
 ## Intégration R6 · Kenza
 
