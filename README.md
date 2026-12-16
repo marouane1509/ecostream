@@ -12,18 +12,18 @@ avec un DAG Apache Airflow quotidien de qualité et de rapport.
   <img src="docs/images/architecture.png" alt="Architecture EcoStream : ESP32 et simulateur, Mosquitto sur Raspberry Pi, pont MQTT vers Kafka, consommateur temps réel, PostgreSQL, tableau de bord, Airflow" width="900">
 </p>
 
-*Schéma illustratif simplifié (les valeurs affichées sur le tableau de bord ne sont pas des mesures).*
+*Les sorties du consommateur (`environment.clean`, `.alerts`, `.rejects`) repassent par Kafka avant d'être écrites dans PostgreSQL par le sink.*
 
 ## Équipe
 
-| Rôle | Membre | Tâches du sujet | Guide |
+| Rôle | Membre | Tâches du sujet | Réalisation |
 |---|---|---|---|
-| R1 — ESP32 & simulateur | Samir | M1 | [R1_Samir_esp32_simulateur.md](docs/guides/R1_Samir_esp32_simulateur.md) |
-| R2 — Raspberry Pi, Mosquitto & pont MQTT → Kafka | Yahia | M2, M3 (pont) | [R2_Yahia_raspberry_mqtt_pont.md](docs/guides/R2_Yahia_raspberry_mqtt_pont.md) |
-| R3 — Kafka & industrialisation | Asmae | M3, M9, M10 | [R3_Asmae_kafka_industrialisation.md](docs/guides/R3_Asmae_kafka_industrialisation.md) |
-| R4 — Qualité des données & streaming | Marouane | M4, M5 | [R4_Marouane_qualite_streaming.md](docs/guides/R4_Marouane_qualite_streaming.md) |
-| R5 — Détection d'anomalies (IA) | Mathilde | M6 | [R5_Mathilde_ia_anomalies.md](docs/guides/R5_Mathilde_ia_anomalies.md) |
-| R6 — Stockage, tableau de bord & Airflow | Kenza | M7, M8 | [R6_Kenza_stockage_dashboard_airflow.md](docs/guides/R6_Kenza_stockage_dashboard_airflow.md) |
+| R1 — ESP32 & simulateur | Samir | M1 | [`esp32/`](esp32/) |
+| R2 — Raspberry Pi, Mosquitto & pont MQTT → Kafka | Yahia | M2, M3 (pont) | [`mqtt-bridge/`](mqtt-bridge/README.md) |
+| R3 — Kafka & industrialisation | Asmae | M3, M9, M10 | [`infra/`](infra/), [`docs/hebergement_kafka.md`](docs/hebergement_kafka.md) |
+| R4 — Qualité des données & streaming | Marouane | M4, M5 | [`streaming/`](streaming/README.md), [`schemas/`](schemas/README.md) |
+| R5 — Détection d'anomalies (IA) | Mathilde | M6 | [`ml/`](ml/README.md) |
+| R6 — Stockage, tableau de bord & Airflow | Kenza | M7, M8 | [`database/`](database/README.md), [`dashboard/`](dashboard/README.md), [`airflow/`](airflow/README.md) |
 
 ## Outils utilisés
 
@@ -73,10 +73,6 @@ avec un DAG Apache Airflow quotidien de qualité et de rapport.
 | `tests/` | Tests unitaires et d'intégration |
 | `datasets/` | Jeu synthétique étiqueté et vérité terrain des anomalies |
 | `docs/` | Documentation, mesures et preuves (`docs/mesures/`) |
-
-## Guides de l'équipe
-
-Voir [`docs/guides/`](docs/guides/README.md) : démarrage commun, normes, et un guide par rôle.
 
 ## Démarrage
 
