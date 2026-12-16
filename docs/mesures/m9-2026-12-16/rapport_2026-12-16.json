@@ -1,0 +1,97 @@
+{
+    "project": "EcoStream",
+    "report_date": "2026-12-16",
+    "stations": [
+        {
+            "station_id": "station01",
+            "report_date": "2026-12-16",
+            "measurement_count": 1013,
+            "avg_temperature_c": 6.948144126357363,
+            "min_temperature_c": -1,
+            "max_temperature_c": 15,
+            "avg_humidity_pct": null,
+            "min_humidity_pct": null,
+            "max_humidity_pct": null,
+            "avg_pressure_hpa": null,
+            "min_pressure_hpa": null,
+            "max_pressure_hpa": null,
+            "avg_pm25_ugm3": null,
+            "min_pm25_ugm3": null,
+            "max_pm25_ugm3": null
+        },
+        {
+            "station_id": "station02",
+            "report_date": "2026-12-16",
+            "measurement_count": 1636,
+            "avg_temperature_c": 7.037726161369193,
+            "min_temperature_c": 1.09,
+            "max_temperature_c": 11.82,
+            "avg_humidity_pct": 12.473734718826401,
+            "min_humidity_pct": 10,
+            "max_humidity_pct": 15,
+            "avg_pressure_hpa": 2250.1849633251877,
+            "min_pressure_hpa": 2100.35,
+            "max_pressure_hpa": 2416.51,
+            "avg_pm25_ugm3": null,
+            "min_pm25_ugm3": null,
+            "max_pm25_ugm3": null
+        }
+    ],
+    "quality": {
+        "report_date": "2026-12-16",
+        "missing_rate_pct": 0.5044560282495376,
+        "duplicate_count": 2,
+        "rejected_count": 0,
+        "freshness_seconds": 1.48947
+    },
+    "model_evaluation": [
+        {
+            "report_date": "2026-12-16",
+            "detector": "isolation_forest",
+            "unit": "intervalle",
+            "precision": 0.08955223880597014,
+            "recall": 0.8,
+            "f1": 0.1610738255033557,
+            "tp": 12,
+            "fp": 122,
+            "fn": 3,
+            "alerts_count": 0
+        },
+        {
+            "report_date": "2026-12-16",
+            "detector": "isolation_forest",
+            "unit": "événement",
+            "precision": 0.7085271317829457,
+            "recall": 0.3840336134453782,
+            "f1": 0.49809264305177114,
+            "tp": 457,
+            "fp": 188,
+            "fn": 733,
+            "alerts_count": 0
+        },
+        {
+            "report_date": "2026-12-16",
+            "detector": "statistique",
+            "unit": "intervalle",
+            "precision": 0.6875,
+            "recall": 0.7333333333333333,
+            "f1": 0.7096774193548387,
+            "tp": 11,
+            "fp": 5,
+            "fn": 4,
+            "alerts_count": 0
+        },
+        {
+            "report_date": "2026-12-16",
+            "detector": "statistique",
+            "unit": "événement",
+            "precision": 0.07272727272727272,
+            "recall": 0.013445378151260505,
+            "f1": 0.02269503546099291,
+            "tp": 16,
+            "fp": 204,
+            "fn": 1174,
+            "alerts_count": 0
+        }
+    ]
+}
