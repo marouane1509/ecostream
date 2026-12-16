@@ -1,0 +1,47 @@
+=== 1. Débit : mesures reçues par station (et par seconde)
+ station_id | mesures | mesures_par_seconde 
+------------+---------+---------------------
+ station01  |     392 |               0.323
+ station02  |     403 |               0.332
+            |     795 |               0.655
+(3 rows)
+
+=== 2. Latence acquisition -> base lue par le dashboard (secondes) : médiane, p95, max
+    (timestamp_utc de la station -> inserted_at_utc ; Grafana relit la base toutes les 5 s)
+ station_id | mediane_s | p95_s | max_s  
+------------+-----------+-------+--------
+ station01  |     0.251 | 0.425 | 36.191
+ station02  |     0.240 | 0.336 |  0.488
+            |     0.243 | 0.396 | 36.191
+(3 rows)
+
+=== 3. Pertes apparentes : valeurs attendues vs reçues (cadence mesurée, même calcul que le DAG)
+ station_id |   grandeur    | cadence_s | recues | attendues | manquantes 
+------------+---------------+-----------+--------+-----------+------------
+ station01  | temperature_c |         3 |    392 |       404 |         12
+ station02  | humidity_pct  |     3.002 |    403 |       404 |          1
+ station02  | pressure_hpa  |     3.002 |    403 |       404 |          1
+ station02  | temperature_c |     3.002 |    403 |       404 |          1
+(4 rows)
+
+=== 4. Doublons et rejets publiés par le consommateur pendant la campagne
+ code | nombre 
+------+--------
+      |      0
+(1 row)
+
+=== 5. Coupures : trous de plus de 2 cadences, par station et par grandeur (reprise et durée sans données)
+ station_id |   grandeur    |   derniere_mesure_avant    |          reprise           |  trou_s   
+------------+---------------+----------------------------+----------------------------+-----------
+ station01  | temperature_c | 2026-12-16 15:30:12+00     | 2026-12-16 15:30:48+00     | 36.000000
+ station02  | humidity_pct  | 2026-12-16 15:34:10.102+00 | 2026-12-16 15:34:16.109+00 |  6.007000
+ station02  | pressure_hpa  | 2026-12-16 15:34:10.102+00 | 2026-12-16 15:34:16.109+00 |  6.007000
+ station02  | temperature_c | 2026-12-16 15:34:10.102+00 | 2026-12-16 15:34:16.109+00 |  6.007000
+(4 rows)
+
+=== 6. Alertes émises pendant la campagne
+ alertes 
+---------
+       0
+(1 row)
+
