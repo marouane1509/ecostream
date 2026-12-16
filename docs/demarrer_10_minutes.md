@@ -1,7 +1,5 @@
 # Démarrer en 10 minutes
 
-> Section à coller dans le `README.md` du dépôt, sous le tableau « Équipe ».
-
 ## Prérequis
 
 - **Git**
@@ -52,7 +50,7 @@ bash infra/create_topics.sh                                     # Mac / Linux / 
 powershell -ExecutionPolicy Bypass -File infra\create_topics.ps1   # Windows PowerShell
 ```
 
-Résultat attendu : `environment.raw`, `environment.clean` et `environment.alerts`, avec 2 partitions chacun.
+Résultat attendu : `environment.raw`, `environment.clean`, `environment.alerts` et `environment.rejects`, avec 2 partitions chacun.
 
 ## 5. Vérifier que tout marche
 
@@ -60,17 +58,21 @@ Résultat attendu : `environment.raw`, `environment.clean` et `environment.alert
 python infra/produce_example.py --count 5     # écrit 5 messages dans environment.raw
 python infra/replay.py                        # les relit depuis le début
 python -m pytest                              # tous les tests
+python -m pytest -m integration -v           # tests d'intégration (Kafka et PostgreSQL démarrés)
 ```
 
 ## 6. Lancer chaque module
 
 | Module | Responsable | Commande |
 |---|---|---|
-| ESP1 (température) | Asmae, Kenza | voir `esp32/` (MicroPython) ou `python pc/pc_esp1.py` |
-| Pont MQTT → Kafka | Yahia | *à compléter* |
-| Consommateur qualité / streaming | Marouane | `python -m streaming.consumer` (Ctrl + C pour arrêter) |
-| Détection d'anomalies | Mathilde | *à compléter* |
-| Stockage, dashboard, Airflow | Kenza | *à compléter* |
+| ESP32 (station01) | Samir | Arduino IDE : `esp32/emulateur_mqtt/` (copier `secrets.example.h` en `secrets.h`) |
+| Simulateur (station02) | Samir | `python -m esp32.simulator.simulator` |
+| Pont MQTT → Kafka | Yahia | `python mqtt-bridge/bridge.py` (sur le Pi : service `ecostream-bridge`, voir `mqtt-bridge/README.md`) |
+| Consommateur qualité / streaming + alertes | Marouane, Mathilde | `python -m streaming.consumer` (Ctrl + C pour arrêter) |
+| Évaluation de la détection d'anomalies | Mathilde | `python -m ml.inject_anomalies` puis `python -m ml.evaluate` |
+| Stockage PostgreSQL | Kenza | `python -m database.sink` |
+| Tableau de bord Grafana | Kenza | http://localhost:3000, voir `dashboard/README.md` |
+| DAG Airflow | Kenza | `docker compose -p ecostream-airflow -f airflow/docker-compose.yml up -d`, voir `airflow/README.md` |
 
 ## Ports utilisés
 
